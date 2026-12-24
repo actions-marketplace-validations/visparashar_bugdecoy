@@ -98,7 +98,7 @@ orchestration.
 
 | Language | Engine | Scoping | What the core adds |
 | --- | --- | --- | --- |
-| Java, Kotlin | PIT via Maven or Gradle | class level: `pkg.Foo*` for each changed `Foo.java` | line filter; JUnit 5 plugin added on the command line for Maven; PIT plugin applied by an init script for Gradle, so no build file is edited |
+| Java, Kotlin | PIT via Maven or Gradle | class level: `pkg.Foo*` for each changed `Foo.java`; for Java, the methods with no changed line (and their lambdas) are passed to `excludedMethods`, found by a small brace-matching scanner in `pit/methods.go` | line filter; JUnit 5 plugin added on the command line for Maven; PIT plugin applied by an init script for Gradle, so no build file is edited |
 | Go | Gremlins | native: `--diff <merge-base>` | – |
 | Python | mutmut 3 | function level: `pkg.mod.x_f__mutmut_*` (or `xǁClassǁf`) for each function holding a changed line, the whole module (`pkg.mod.x*`) when a change is outside any function | line filter using mutmut's recorded source spans |
 | JavaScript, TypeScript | StrykerJS | native: `--mutate file:start-end` per changed range | picks the installed test-runner plugin when the project has no Stryker config |

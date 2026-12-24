@@ -77,8 +77,8 @@ The full output for every language is in [docs/demo-output](docs/demo-output).
 
 | Language | Engine | How the run is scoped | Setup your project needs |
 | --- | --- | --- | --- |
-| Java, Kotlin (Maven) | [PIT](https://pitest.org) | changed classes, then changed lines | none: the JUnit 5 plugin is added on the command line |
-| Java, Kotlin (Gradle) | [PIT](https://pitest.org) via gradle-pitest-plugin | changed classes, then changed lines | none: the plugin is applied by a temporary init script |
+| Java, Kotlin (Maven) | [PIT](https://pitest.org) | changed methods (Java) or classes (Kotlin), then changed lines | none: the JUnit 5 plugin is added on the command line |
+| Java, Kotlin (Gradle) | [PIT](https://pitest.org) via gradle-pitest-plugin | changed methods (Java) or classes (Kotlin), then changed lines | none: the plugin is applied by a temporary init script |
 | Go | [Gremlins](https://github.com/go-gremlins/gremlins) | changed lines (native `--diff`) | `gremlins` on `PATH` |
 | Python | [mutmut](https://github.com/boxed/mutmut) 3 | changed functions, then changed lines | `mutmut` and `pytest` installed; `[tool.mutmut]` if your code is not in `src/` or a top-level package |
 | JavaScript, TypeScript | [StrykerJS](https://stryker-mutator.io) | changed line ranges (native `--mutate file:a-b`) | `@stryker-mutator/core` and your runner plugin as dev dependencies |
@@ -215,12 +215,10 @@ mutation-tested by it](VALIDATION.md#the-tool-on-itself).
 
 - Mutation testing needs a green test suite. If tests fail without any
   mutation, the engine reports that and `catchcheck` shows it as a failed engine.
-- Java is scoped by class before the line filter, so a one-line change in a
-  large class still pays for that class's mutants. On commons-lang's
-  3,400-line `ToStringStyle` this was too slow to finish (see
-  VALIDATION.md). Scoping Java by method is planned. Python is scoped by
-  function, falling back to the whole module when a change is outside any
-  function.
+- Java is scoped by method and Python by function before the line filter,
+  falling back to the whole class or module when a file cannot be
+  understood. Kotlin is scoped by class, so a one-line change in a large
+  Kotlin class still pays for that class's mutants.
 - mutmut runs the tests inside its own process. Projects whose tests
   depend on process-wide state can fail its clean run, and Click cannot be
   checked this way because mutmut itself uses Click (see VALIDATION.md).

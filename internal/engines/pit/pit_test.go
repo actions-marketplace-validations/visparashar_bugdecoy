@@ -426,12 +426,13 @@ func TestMavenJUnit5PluginDownloadFails(t *testing.T) {
 }
 
 func TestGradleInitAppliesPluginAndJUnit5(t *testing.T) {
-	script := gradleInit([]string{"a.B*"}, []string{"a.*"})
+	script := gradleInit([]string{"a.B*"}, []string{"a.*"}, []string{"skip", "lambda$skip$*"})
 	for _, want := range []string{
 		"classpath 'info.solidsoft.gradle.pitest:gradle-pitest-plugin:" + GradlePluginVersion + "'",
 		"apply plugin: info.solidsoft.gradle.pitest.PitestPlugin",
 		"junit5PluginVersion = '" + JUnit5PluginVersion + "'",
 		"targetTests = ['a.*']",
+		"excludedMethods = ['skip', 'lambda$skip$*']",
 	} {
 		if !strings.Contains(script, want) {
 			t.Errorf("init script lacks %q", want)

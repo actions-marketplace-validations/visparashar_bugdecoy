@@ -16,6 +16,8 @@ First version.
   mutants across runs without relying on line numbers.
 - "No result" with a cause and a fix, and exit code 3, whenever an engine
   cannot run, instead of a misleading 0%.
+- Java runs skip the methods a change did not touch, and Python runs select
+  only the changed functions.
 - `--engine-arg` to pass options to one engine's tool; `verify` reuses them.
 - MCP server over stdio with `mutation_check` and `mutation_verify` tools.
 - GitHub Action, release configuration and a checksum-verified installer.

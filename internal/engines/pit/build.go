@@ -90,10 +90,11 @@ func (b build) command(ctx context.Context, req engine.Request, byModule map[str
 		return engine.Command{}, err
 	}
 	classes, tests := targets(req.Root, byModule)
+	excluded := ExcludedMethods(req.Root, req.Scope, req.Files)
 	modules := engine.SortedKeys(byModule)
 	if b.tool == "gradle" {
 		script := filepath.Join(req.WorkDir, "pit-init.gradle")
-		if err := os.WriteFile(script, []byte(gradleInit(classes, tests)), 0o600); err != nil {
+		if err := os.WriteFile(script, []byte(gradleInit(classes, tests, excluded)), 0o600); err != nil {
 			return engine.Command{}, err
 		}
 		args := []string{"--init-script", script, "--console=plain"}
@@ -110,6 +111,9 @@ func (b build) command(ctx context.Context, req engine.Request, byModule map[str
 		"-DtimestampedReports=false",
 		"-DfullMutationMatrix=true",
 		"-DfailWhenNoMutations=false",
+	}
+	if len(excluded) > 0 {
+		args = append(args, "-DexcludedMethods="+strings.Join(excluded, ","))
 	}
 	if needsJUnit5Plugin(req.Root) {
 		jar, err := fetchJUnit5Plugin(ctx, req, bin)
@@ -195,7 +199,7 @@ const GradlePluginVersion = "1.19.0"
 
 // gradleInit configures every project that applies the pitest plugin,
 // without editing the user's build files.
-func gradleInit(classes, tests []string) string {
+func gradleInit(classes, tests, excludedMethods []string) string {
 	quote := func(list []string) string {
 		q := make([]string, len(list))
 		for i, s := range list {
@@ -203,9 +207,13 @@ func gradleInit(classes, tests []string) string {
 		}
 		return "[" + strings.Join(q, ", ") + "]"
 	}
+	excludedLine := ""
+	if len(excludedMethods) > 0 {
+		excludedLine = "\n            excludedMethods = " + quote(excludedMethods)
+	}
 	return fmt.Sprintf(`// Written for one mutation run; the build files stay untouched.
 // It applies the PIT plugin to Java projects that do not use it yet, and
-// scopes it to the changed classes.
+// scopes it to the changed classes and methods.
 initscript {
     repositories {
         gradlePluginPortal()
@@ -228,14 +236,14 @@ allprojects {
             outputFormats = ['XML']
             timestampedReports = false
             failWhenNoMutations = false
-            fullMutationMatrix = true
+            fullMutationMatrix = true%s
             if (!junit5PluginVersion.isPresent()) {
                 junit5PluginVersion = '%s'
             }
         }
     }
 }
-`, GradlePluginVersion, quote(classes), quote(tests), JUnit5PluginVersion)
+`, GradlePluginVersion, quote(classes), quote(tests), excludedLine, JUnit5PluginVersion)
 }
 
 // explain turns a failed build into a Failure with the most likely cause.

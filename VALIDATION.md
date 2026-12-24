@@ -34,12 +34,13 @@ test in a separate copy, to show `verify` on real code.
 | Python | [more-itertools](https://github.com/more-itertools/more-itertools) | `c4ce05e` fewer dictionary lookups in `unique_in_window` | 7 lines | 18 | 94% | 87 s | **1 escaped**: a real gap (see below) |
 | Python | [pallets/click](https://github.com/pallets/click) | `7e2545f` name clash after normalisation | 27 lines | – | n/a | 40 s | **No result**: mutmut cannot test Click (see below) |
 | Python | [python-humanize/humanize](https://github.com/python-humanize/humanize) | `216edb9` localise file-size suffixes | 21 lines | – | n/a | 14 s | **No result**: mutmut's own clean run fails a test (see below) |
-| Java | [apache/commons-text](https://github.com/apache/commons-text) | `14657580` compare characters by value in `DamerauLevenshteinDistance` (#770) | 5 lines | 8 (of 75 PIT made for the class) | 100% | 93 s | all caught, after excluding one test that needs the internet (see below) |
-| Java | [apache/commons-lang](https://github.com/apache/commons-lang) | `24ccdf9ce` simplify array class name parsing in `ToStringStyle` | 15 lines | – | n/a | stopped after 45 and 35 min | **Did not finish** (see below) |
+| Java | [apache/commons-text](https://github.com/apache/commons-text) | `14657580` compare characters by value in `DamerauLevenshteinDistance` (#770) | 5 lines | 8 (of 24 PIT made for the changed method) | 100% | 73 s | all caught, after excluding one test that needs the internet (see below) |
+| Java | [apache/commons-lang](https://github.com/apache/commons-lang) | `24ccdf9ce` simplify array class name parsing in `ToStringStyle` | 15 lines | 15 (of 70 PIT made for the changed method) | 93% | 199 s | **1 escaped**: a boundary in the new code (see below) |
 
-Of the eleven runs, seven finished with a score, one found nothing the engine
-could mutate, two ended in "No result" because mutmut itself could not run,
-and one (commons-lang) was too slow to finish. Every run that ended without
+Of the eleven runs, eight finished with a score, one found nothing the engine
+could mutate, and two ended in "No result" because mutmut itself could not
+run. commons-lang only finished after the fix to Java scoping described
+below; before it, the run was stopped after 45 minutes. Every run that ended without
 a result said so with "No result", the cause and the fix, and exited with
 code 3. None of them reported 0%.
 
@@ -64,6 +65,15 @@ def test_repeat_leaves_window(self):
 now caught" (exit 0, 65 s). The function has 18 mutants on the changed lines;
 the module has 3,386. Because `catchcheck` now selects mutmut's mutants by
 function (see the fixes below), only the 35 mutants of `unique_in_window` ran.
+
+### commons-lang: a boundary in the new code
+
+In the rewritten `getContentStartIndex`, changing `nameEnd > first` to
+`nameEnd >= first` in `return nameEnd > first ? source.lastIndexOf(...) :
+first;` left all five covering tests passing. Whether that is a real gap or
+an equivalent mutant (when `nameEnd == first`, both branches may give the
+same index) needs someone who knows the code; the report asks an agent to
+decide and to say why if it leaves the mutant.
 
 ### defu: one real gap, one equivalent mutant
 
@@ -93,7 +103,7 @@ Object.getPrototypeOf(prototype) !== null
 | commons-lang | First run: "No result: PIT found no test framework support". | Like most real Maven projects, commons-lang uses JUnit 5 but does not configure `pitest-junit5-plugin`, so PIT ran no tests. | **Fixed.** For Maven, `catchcheck` now detects JUnit 5 and adds the plugin on the command line (`-DadditionalClasspathElements`), downloading it with Maven itself. For Gradle it sets `junit5PluginVersion` in its init script. No build file is edited. |
 | commons-lang | Second run: "No result: the tests fail without any mutation". | `SystemPropertiesTest.testGetJavaAwtHeadless` passes under Maven but fails inside PIT, which starts its test JVM with `java.awt.headless=true`. | **Fixed.** The report now names the failing test classes and gives the exact flag to leave them out, and the new `--engine-arg` option passes it to PIT: `--engine-arg pit=-DexcludedTestClasses=org.apache.commons.lang3.SystemPropertiesTest`. |
 | commons-text | First run: "No result: some tests fail when PIT runs them: `UrlStringLookupTest`", with the exact `--engine-arg` to leave it out. | That test fetches a page from the internet, which this machine's network does not allow. | Environment only. The suggested flag was used as printed and the second run completed (93 s). |
-| commons-lang | Third and fourth runs did not finish; they were stopped after 45 and 35 minutes. | PIT cannot scope below a class, so a 15-line change mutates all of `ToStringStyle` and its nested style classes (3,400 lines). Dozens of those mutants cause unbounded recursion and crash PIT's test JVM (27 and 21 crashes in the two runs), and each crash costs one to two minutes. PIT counts such mutants as detected, so the result would have been valid, just slow. | **Not fixed yet.** Faster settings (`-Dthreads=3`, a smaller heap, `-DfullMutationMatrix=false`) did not change the picture much. Narrowing Java runs to the changed methods, as `catchcheck` now does for Python, is the next improvement; it is listed under Limitations in the README. |
+| commons-lang | Third and fourth runs did not finish; they were stopped after 45 and 35 minutes. | PIT cannot scope below a class, so a 15-line change mutated all of `ToStringStyle` and its nested style classes (3,400 lines). Dozens of those mutants cause unbounded recursion and crash PIT's test JVM (27 and 21 crashes in the two runs), and each crash costs one to two minutes. Faster settings (`-Dthreads=3`, a smaller heap, `-DfullMutationMatrix=false`) did not change the picture much. | **Fixed.** `catchcheck` now reads the changed Java files, finds the methods that hold no changed line and passes them to PIT's `excludedMethods`, with the lambdas inside them. Constructors and static initialisers are always kept, and when a file cannot be understood nothing is skipped. The same change then finished in 199 s with 70 mutants instead of hundreds, and commons-text went from 93 s to 73 s with the same result. |
 | click | "No result: mutmut exited with code 1". | mutmut runs the tests inside its own process, and mutmut is itself built on Click. Click's test `test_global_context_object` then sees mutmut's own Click context. | Cannot be fixed in `catchcheck`. Recorded under Limitations in the README. |
 | humanize | "No result: mutmut exited with code 1". | Running `mutmut run` directly gives the same result: mutmut's clean run fails `test_naturalsize` (`'-300 Bytes' == '300 Bytes'`), which passes under plain `pytest`. | Not caused by `catchcheck`; the report shows mutmut's own error, so the cause is visible. |
 | more-itertools | Mutating the whole 5,700-line `more.py` for a 7-line change would mean 3,386 mutants. | mutmut selects mutants by name, and `catchcheck` asked for the whole module. | **Fixed.** `catchcheck` now finds the function or method around each changed line and selects only its mutants (`module.x_f__mutmut_*`, `module.xǁClassǁf__mutmut_*`), falling back to the whole module when a change is outside any function. |
