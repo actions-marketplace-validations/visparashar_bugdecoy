@@ -7,6 +7,8 @@ mutants your tests missed back to your coding agent as concrete tasks, and
 re-checks after the agent adds tests. Java, Kotlin, Go, Python, JavaScript,
 TypeScript and Rust, through each language's established mutation engine.
 
+![catchcheck finds four mutants the tests missed; after the coding agent adds a real test, verify passes](docs/demo.svg)
+
 ## Why
 
 Coding agents write code and the tests for it. Those tests often call the code

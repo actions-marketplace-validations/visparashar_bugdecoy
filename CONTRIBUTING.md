@@ -57,6 +57,7 @@ changed and why, in the imperative ("Scope mutmut runs to changed functions").
 | `internal/engines/*/testdata/` | Reports recorded from real runs of each tool on the examples. `Parse` is tested against these. |
 | `internal/engine/enginetest` | A fake executor that records commands and writes recorded reports where the tool would, plus helpers for temporary git repositories. |
 | `internal/report/testdata/*.golden` | The exact Markdown the agent reads. Run `go test ./internal/report -update` after an intended wording change and review the diff. |
+| `docs/demo.svg` | The README animation, written by `python3 scripts/demo_svg.py > docs/demo.svg`. |
 | `examples/<language>/` | `base/`, `change/` (new code with a weak test) and `agent-fix/` (a real test). `scripts/demo.sh` runs them end to end. |
 
 ### Recording a new tool report
