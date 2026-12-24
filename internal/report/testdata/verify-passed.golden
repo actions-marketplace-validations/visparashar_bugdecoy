@@ -1,0 +1,12 @@
+# Re-check passed: 2 of 2 escaped mutants are now caught
+
+- **Now caught:** 2
+- **Still escaping:** 0
+- **Newly escaping:** 0
+- **No longer present (code changed):** 0
+- **Score on changed lines now:** 100% (3 of 3 detected)
+
+## Now caught
+
+- `src/main/java/Calc.java:7` changed conditional boundary by `CalcTest.boundary()`, `CalcTest.nine()`, and 1 more
+- `src/main/java/Calc.java:8` Replaced double multiplication with division

@@ -1,0 +1,2 @@
+src/lib.rs:3:5: replace total -> f64 with 0.0
+src/lib.rs:3:5: replace total -> f64 with -1.0

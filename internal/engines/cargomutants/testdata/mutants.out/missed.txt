@@ -1,0 +1,6 @@
+src/lib.rs:3:5: replace total -> f64 with 1.0
+src/lib.rs:3:37: replace * with + in total
+src/lib.rs:3:37: replace * with / in total
+src/lib.rs:4:17: replace >= with < in total
+src/lib.rs:5:15: replace *= with += in total
+src/lib.rs:5:15: replace *= with /= in total

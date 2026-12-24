@@ -1,0 +1,21 @@
+# Changelog
+
+All notable changes are listed here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/).
+
+## Unreleased
+
+First version.
+
+- `run`, `verify`, `import`, `changed`, `engines` and `mcp` commands.
+- Engines: PIT for Java and Kotlin (Maven and Gradle, no build changes),
+  Gremlins for Go, mutmut 3 for Python, StrykerJS for JavaScript and
+  TypeScript, cargo-mutants for Rust.
+- Agent-ready Markdown report, JSON report and a re-check that compares
+  mutants across runs without relying on line numbers.
+- "No result" with a cause and a fix, and exit code 3, whenever an engine
+  cannot run, instead of a misleading 0%.
+- `--engine-arg` to pass options to one engine's tool; `verify` reuses them.
+- MCP server over stdio with `mutation_check` and `mutation_verify` tools.
+- GitHub Action, release configuration and a checksum-verified installer.

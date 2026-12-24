@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: golangci/golangci-lint-action@v8
+        with:
+          version: latest
+
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go vet ./...
+      - run: go test -race -coverprofile=coverage.out ./...
+      - run: go tool cover -func=coverage.out | tail -1
+
+  # Runs every example end to end with the real mutation tool: a weak
+  # agent-written test must leave mutants alive, and the stronger test must
+  # kill all of them.
+  examples:
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        example: [go, rust, python, typescript, java-maven, java-gradle]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - if: startsWith(matrix.example, 'java')
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - if: matrix.example == 'java-gradle'
+        uses: gradle/actions/setup-gradle@v4
+      - if: matrix.example == 'go'
+        run: go install github.com/go-gremlins/gremlins/cmd/gremlins@latest
+      - if: matrix.example == 'python'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - if: matrix.example == 'python'
+        run: pip install mutmut pytest
+      - if: matrix.example == 'typescript'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - if: matrix.example == 'rust'
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-mutants
+      - run: scripts/demo.sh ${{ matrix.example }}

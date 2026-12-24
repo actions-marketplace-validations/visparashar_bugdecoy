@@ -1,0 +1,258 @@
+[
+  {
+    "diff": "--- src/lib.rs\n+++ replace total -> f64 with 0.0\n@@ -1,15 +1,11 @@\n /// Returns the order total after the bulk discount.\n pub fn total(quantity: u32, unit_price: f64) -> f64 {\n-    let mut total = quantity as f64 * unit_price;\n-    if quantity >= 10 {\n-        total *= 0.9;\n-    }\n-    total\n+    0.0 /* ~ changed by cargo-mutants ~ */\n }\n \n #[cfg(test)]\n mod tests {\n     use super::*;\n \n     #[test]\n     fn total_is_positive() {\n",
+    "file": "src/lib.rs",
+    "function": {
+      "function_name": "total",
+      "return_type": "-> f64",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 8
+        },
+        "start": {
+          "column": 1,
+          "line": 1
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "src/lib.rs:3:5: replace total -> f64 with 0.0",
+    "package": "pricing",
+    "replacement": "0.0",
+    "span": {
+      "end": {
+        "column": 10,
+        "line": 7
+      },
+      "start": {
+        "column": 5,
+        "line": 3
+      }
+    }
+  },
+  {
+    "diff": "--- src/lib.rs\n+++ replace total -> f64 with 1.0\n@@ -1,15 +1,11 @@\n /// Returns the order total after the bulk discount.\n pub fn total(quantity: u32, unit_price: f64) -> f64 {\n-    let mut total = quantity as f64 * unit_price;\n-    if quantity >= 10 {\n-        total *= 0.9;\n-    }\n-    total\n+    1.0 /* ~ changed by cargo-mutants ~ */\n }\n \n #[cfg(test)]\n mod tests {\n     use super::*;\n \n     #[test]\n     fn total_is_positive() {\n",
+    "file": "src/lib.rs",
+    "function": {
+      "function_name": "total",
+      "return_type": "-> f64",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 8
+        },
+        "start": {
+          "column": 1,
+          "line": 1
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "src/lib.rs:3:5: replace total -> f64 with 1.0",
+    "package": "pricing",
+    "replacement": "1.0",
+    "span": {
+      "end": {
+        "column": 10,
+        "line": 7
+      },
+      "start": {
+        "column": 5,
+        "line": 3
+      }
+    }
+  },
+  {
+    "diff": "--- src/lib.rs\n+++ replace total -> f64 with -1.0\n@@ -1,15 +1,11 @@\n /// Returns the order total after the bulk discount.\n pub fn total(quantity: u32, unit_price: f64) -> f64 {\n-    let mut total = quantity as f64 * unit_price;\n-    if quantity >= 10 {\n-        total *= 0.9;\n-    }\n-    total\n+    -1.0 /* ~ changed by cargo-mutants ~ */\n }\n \n #[cfg(test)]\n mod tests {\n     use super::*;\n \n     #[test]\n     fn total_is_positive() {\n",
+    "file": "src/lib.rs",
+    "function": {
+      "function_name": "total",
+      "return_type": "-> f64",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 8
+        },
+        "start": {
+          "column": 1,
+          "line": 1
+        }
+      }
+    },
+    "genre": "FnValue",
+    "name": "src/lib.rs:3:5: replace total -> f64 with -1.0",
+    "package": "pricing",
+    "replacement": "-1.0",
+    "span": {
+      "end": {
+        "column": 10,
+        "line": 7
+      },
+      "start": {
+        "column": 5,
+        "line": 3
+      }
+    }
+  },
+  {
+    "diff": "--- src/lib.rs\n+++ replace * with + in total\n@@ -1,11 +1,11 @@\n /// Returns the order total after the bulk discount.\n pub fn total(quantity: u32, unit_price: f64) -> f64 {\n-    let mut total = quantity as f64 * unit_price;\n+    let mut total = quantity as f64 + /* ~ changed by cargo-mutants ~ */ unit_price;\n     if quantity >= 10 {\n         total *= 0.9;\n     }\n     total\n }\n \n #[cfg(test)]\n mod tests {\n",
+    "file": "src/lib.rs",
+    "function": {
+      "function_name": "total",
+      "return_type": "-> f64",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 8
+        },
+        "start": {
+          "column": 1,
+          "line": 1
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "src/lib.rs:3:37: replace * with + in total",
+    "package": "pricing",
+    "replacement": "+",
+    "span": {
+      "end": {
+        "column": 38,
+        "line": 3
+      },
+      "start": {
+        "column": 37,
+        "line": 3
+      }
+    }
+  },
+  {
+    "diff": "--- src/lib.rs\n+++ replace * with / in total\n@@ -1,11 +1,11 @@\n /// Returns the order total after the bulk discount.\n pub fn total(quantity: u32, unit_price: f64) -> f64 {\n-    let mut total = quantity as f64 * unit_price;\n+    let mut total = quantity as f64 / /* ~ changed by cargo-mutants ~ */ unit_price;\n     if quantity >= 10 {\n         total *= 0.9;\n     }\n     total\n }\n \n #[cfg(test)]\n mod tests {\n",
+    "file": "src/lib.rs",
+    "function": {
+      "function_name": "total",
+      "return_type": "-> f64",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 8
+        },
+        "start": {
+          "column": 1,
+          "line": 1
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "src/lib.rs:3:37: replace * with / in total",
+    "package": "pricing",
+    "replacement": "/",
+    "span": {
+      "end": {
+        "column": 38,
+        "line": 3
+      },
+      "start": {
+        "column": 37,
+        "line": 3
+      }
+    }
+  },
+  {
+    "diff": "--- src/lib.rs\n+++ replace >= with < in total\n@@ -1,12 +1,12 @@\n /// Returns the order total after the bulk discount.\n pub fn total(quantity: u32, unit_price: f64) -> f64 {\n     let mut total = quantity as f64 * unit_price;\n-    if quantity >= 10 {\n+    if quantity < /* ~ changed by cargo-mutants ~ */ 10 {\n         total *= 0.9;\n     }\n     total\n }\n \n #[cfg(test)]\n mod tests {\n     use super::*;\n",
+    "file": "src/lib.rs",
+    "function": {
+      "function_name": "total",
+      "return_type": "-> f64",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 8
+        },
+        "start": {
+          "column": 1,
+          "line": 1
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "src/lib.rs:4:17: replace >= with < in total",
+    "package": "pricing",
+    "replacement": "<",
+    "span": {
+      "end": {
+        "column": 19,
+        "line": 4
+      },
+      "start": {
+        "column": 17,
+        "line": 4
+      }
+    }
+  },
+  {
+    "diff": "--- src/lib.rs\n+++ replace *= with += in total\n@@ -1,13 +1,13 @@\n /// Returns the order total after the bulk discount.\n pub fn total(quantity: u32, unit_price: f64) -> f64 {\n     let mut total = quantity as f64 * unit_price;\n     if quantity >= 10 {\n-        total *= 0.9;\n+        total += /* ~ changed by cargo-mutants ~ */ 0.9;\n     }\n     total\n }\n \n #[cfg(test)]\n mod tests {\n     use super::*;\n \n",
+    "file": "src/lib.rs",
+    "function": {
+      "function_name": "total",
+      "return_type": "-> f64",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 8
+        },
+        "start": {
+          "column": 1,
+          "line": 1
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "src/lib.rs:5:15: replace *= with += in total",
+    "package": "pricing",
+    "replacement": "+=",
+    "span": {
+      "end": {
+        "column": 17,
+        "line": 5
+      },
+      "start": {
+        "column": 15,
+        "line": 5
+      }
+    }
+  },
+  {
+    "diff": "--- src/lib.rs\n+++ replace *= with /= in total\n@@ -1,13 +1,13 @@\n /// Returns the order total after the bulk discount.\n pub fn total(quantity: u32, unit_price: f64) -> f64 {\n     let mut total = quantity as f64 * unit_price;\n     if quantity >= 10 {\n-        total *= 0.9;\n+        total /= /* ~ changed by cargo-mutants ~ */ 0.9;\n     }\n     total\n }\n \n #[cfg(test)]\n mod tests {\n     use super::*;\n \n",
+    "file": "src/lib.rs",
+    "function": {
+      "function_name": "total",
+      "return_type": "-> f64",
+      "span": {
+        "end": {
+          "column": 2,
+          "line": 8
+        },
+        "start": {
+          "column": 1,
+          "line": 1
+        }
+      }
+    },
+    "genre": "BinaryOperator",
+    "name": "src/lib.rs:5:15: replace *= with /= in total",
+    "package": "pricing",
+    "replacement": "/=",
+    "span": {
+      "end": {
+        "column": 17,
+        "line": 5
+      },
+      "start": {
+        "column": 15,
+        "line": 5
+      }
+    }
+  }
+]

@@ -1,0 +1,41 @@
+version: "2"
+
+linters:
+  default: standard
+  enable:
+    - bodyclose
+    - errorlint
+    - gocritic
+    - gosec
+    - misspell
+    - nilerr
+    - revive
+    - unconvert
+    - unparam
+    - usestdlibvars
+    - whitespace
+  settings:
+    gosec:
+      excludes:
+        - G204 # running the user's build and mutation tools is the job
+        - G304 # reading report files at paths we build is the job
+        - G306 # reports are meant to be readable
+        - G301
+        - G122 # walks read the user's own project with the user's own rights
+    revive:
+      rules:
+        - name: exported
+        - name: package-comments
+        - name: unused-parameter
+          disabled: true
+  exclusions:
+    presets:
+      - std-error-handling
+    rules:
+      - path: _test\.go
+        linters: [gosec, unparam, errcheck]
+
+formatters:
+  enable:
+    - gofmt
+    - goimports

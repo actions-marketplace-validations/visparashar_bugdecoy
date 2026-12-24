@@ -1,0 +1,11 @@
+[project]
+name = "pricing"
+version = "0.1.0"
+requires-python = ">=3.10"
+
+[tool.mutmut]
+source_paths = ["src/pricing"]
+pytest_add_cli_args_test_selection = ["tests/"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]

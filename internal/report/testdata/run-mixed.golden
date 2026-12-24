@@ -1,0 +1,43 @@
+# Mutation check: 2 of 3 mutants on the changed lines escaped the tests
+
+- **Compared with:** `origin/main` (merge base `0123456789ab`)
+- **Changed:** 2 files, 9 lines
+- **Score on changed lines:** 33% (1 of 3 detected), partial: an engine failed
+- **Engines:** pit (Java/Kotlin), stryker (JavaScript/TypeScript): failed
+
+## Instructions for the coding agent
+
+Each item below is a small, deliberate bug placed in code that this change touched. The tests still passed with the bug in place, so they do not check that behaviour.
+
+1. For each item, write or strengthen a test that passes on the current code and would fail with the described change.
+2. Do not change production code to make an item go away, and do not delete, skip or weaken existing tests.
+3. If an item cannot change behaviour at all (an equivalent mutant), leave it and say why.
+4. Run `catchcheck verify`. It re-runs the same mutations; a test either fails on the mutant or it does not.
+
+## Escaped mutants
+
+### 1. `src/main/java/Calc.java:7` (survived)
+
+- **Code:** `if (q >= 10) {`
+- **Change:** changed conditional boundary
+- **In:** `Calc.total`
+- **Why the tests missed it:** 1 test ran this line and still passed with the change in place: `CalcTest.positive()`.
+- **Test to add:** Add a test at the exact boundary of this comparison: for `x >= 10`, call it with 9, 10 and 11 and assert the result of each.
+- **Key:** `a1`
+
+### 2. `src/main/java/Calc.java:8` (not covered by any test)
+
+- **Code:** `t = t * 0.9;`
+- **Change:** Replaced double multiplication with division
+- **Why the tests missed it:** No test executes this line, so nothing can notice a change to it.
+- **Test to add:** No test runs this line yet. Write a test that calls this code so that it does, then: assert the exact computed value, using inputs where `+`, `-`, `*` and `/` give different answers (avoid 0, 1 and 2).
+- **Key:** `a2`
+
+## Engine problems
+
+These engines did not produce a result, so their files are not checked. This is not a score of 0%; it means the result is unknown.
+
+### stryker (JavaScript/TypeScript)
+
+- **Problem:** stryker exited with code 1
+- **Files not checked:** web/a.ts, web/b.ts

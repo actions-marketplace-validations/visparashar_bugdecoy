@@ -1,0 +1,65 @@
+name: Mutation check on changed lines
+description: >-
+  Runs mutation testing on only the lines a pull request changed and reports
+  the mutants the tests missed, in a form a coding agent can act on.
+branding:
+  icon: check-circle
+  color: green
+
+inputs:
+  base:
+    description: Git ref to compare with. Defaults to the pull request's base branch.
+    required: false
+    default: ""
+  engines:
+    description: Comma-separated engines or languages (java, go, python, js, rust). Defaults to all.
+    required: false
+    default: ""
+  working-directory:
+    description: Project root, where pom.xml, go.mod, package.json, pyproject.toml or Cargo.toml lives.
+    required: false
+    default: "."
+  fail-on-escaped:
+    description: Fail the step when any mutant on the changed lines escaped the tests.
+    required: false
+    default: "true"
+
+outputs:
+  report:
+    description: Path of the Markdown report.
+    value: ${{ steps.check.outputs.report }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-go@v5
+      with:
+        go-version-file: ${{ github.action_path }}/go.mod
+        cache: false
+
+    - name: Build the checker
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: go build -trimpath -o "$RUNNER_TEMP/catchcheck" ./cmd/catchcheck
+
+    - name: Run mutation testing on the changed lines
+      id: check
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        BASE: ${{ inputs.base }}
+        ENGINES: ${{ inputs.engines }}
+        FAIL_ON_ESCAPED: ${{ inputs.fail-on-escaped }}
+      run: |
+        args=(run --format markdown)
+        if [[ -n "$BASE" ]]; then args+=(--base "$BASE"); fi
+        if [[ -n "$ENGINES" ]]; then args+=(--engines "$ENGINES"); fi
+        if [[ "$FAIL_ON_ESCAPED" == "true" ]]; then args+=(--fail-on-escaped); fi
+        report="$RUNNER_TEMP/mutation-report.md"
+        set +e
+        "$RUNNER_TEMP/catchcheck" "${args[@]}" > "$report"
+        code=$?
+        set -e
+        cat "$report" >> "$GITHUB_STEP_SUMMARY"
+        echo "report=$report" >> "$GITHUB_OUTPUT"
+        exit "$code"

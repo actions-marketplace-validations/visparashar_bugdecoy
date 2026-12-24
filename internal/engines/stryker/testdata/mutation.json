@@ -1,0 +1,200 @@
+{
+ "files": {
+  "src/pricing.ts": {
+   "language": "typescript",
+   "mutants": [
+    {
+     "id": "1",
+     "mutatorName": "ArithmeticOperator",
+     "replacement": "quantity / unitPrice",
+     "status": "Survived",
+     "static": false,
+     "testsCompleted": 1,
+     "coveredBy": [
+      "0"
+     ],
+     "location": {
+      "end": {
+       "column": 36,
+       "line": 2
+      },
+      "start": {
+       "column": 16,
+       "line": 2
+      }
+     }
+    },
+    {
+     "id": "0",
+     "mutatorName": "BlockStatement",
+     "replacement": "{}",
+     "statusReason": "actual value must be number or bigint, received \"undefined\"",
+     "status": "Killed",
+     "static": false,
+     "testsCompleted": 1,
+     "killedBy": [
+      "0"
+     ],
+     "coveredBy": [
+      "0"
+     ],
+     "location": {
+      "end": {
+       "column": 2,
+       "line": 7
+      },
+      "start": {
+       "column": 68,
+       "line": 1
+      }
+     }
+    },
+    {
+     "id": "4",
+     "mutatorName": "EqualityOperator",
+     "replacement": "quantity > 10",
+     "status": "Survived",
+     "static": false,
+     "testsCompleted": 1,
+     "coveredBy": [
+      "0"
+     ],
+     "location": {
+      "end": {
+       "column": 21,
+       "line": 3
+      },
+      "start": {
+       "column": 7,
+       "line": 3
+      }
+     }
+    },
+    {
+     "id": "2",
+     "mutatorName": "ConditionalExpression",
+     "replacement": "true",
+     "status": "Survived",
+     "static": false,
+     "testsCompleted": 1,
+     "coveredBy": [
+      "0"
+     ],
+     "location": {
+      "end": {
+       "column": 21,
+       "line": 3
+      },
+      "start": {
+       "column": 7,
+       "line": 3
+      }
+     }
+    },
+    {
+     "id": "3",
+     "mutatorName": "ConditionalExpression",
+     "replacement": "false",
+     "status": "Survived",
+     "static": false,
+     "testsCompleted": 1,
+     "coveredBy": [
+      "0"
+     ],
+     "location": {
+      "end": {
+       "column": 21,
+       "line": 3
+      },
+      "start": {
+       "column": 7,
+       "line": 3
+      }
+     }
+    },
+    {
+     "id": "6",
+     "mutatorName": "BlockStatement",
+     "replacement": "{}",
+     "status": "Survived",
+     "static": false,
+     "testsCompleted": 1,
+     "coveredBy": [
+      "0"
+     ],
+     "location": {
+      "end": {
+       "column": 4,
+       "line": 5
+      },
+      "start": {
+       "column": 23,
+       "line": 3
+      }
+     }
+    },
+    {
+     "id": "5",
+     "mutatorName": "EqualityOperator",
+     "replacement": "quantity < 10",
+     "status": "Survived",
+     "static": false,
+     "testsCompleted": 1,
+     "coveredBy": [
+      "0"
+     ],
+     "location": {
+      "end": {
+       "column": 21,
+       "line": 3
+      },
+      "start": {
+       "column": 7,
+       "line": 3
+      }
+     }
+    },
+    {
+     "id": "7",
+     "mutatorName": "ArithmeticOperator",
+     "replacement": "amount / 0.9",
+     "status": "Survived",
+     "static": false,
+     "testsCompleted": 1,
+     "coveredBy": [
+      "0"
+     ],
+     "location": {
+      "end": {
+       "column": 26,
+       "line": 4
+      },
+      "start": {
+       "column": 14,
+       "line": 4
+      }
+     }
+    }
+   ],
+   "source": "export function total(quantity: number, unitPrice: number): number {\n  let amount = quantity * unitPrice;\n  if (quantity >= 10) {\n    amount = amount * 0.9;\n  }\n  return amount;\n}\n"
+  }
+ },
+ "schemaVersion": "1.0",
+ "thresholds": {
+  "high": 80,
+  "low": 60,
+  "break": null
+ },
+ "testFiles": {
+  "src/pricing.test.ts": {
+   "tests": [
+    {
+     "id": "0",
+     "name": "total"
+    }
+   ],
+   "source": "import { expect, test } from \"vitest\";\nimport { total } from \"./pricing\";\n\ntest(\"total\", () => {\n  expect(total(12, 5)).toBeGreaterThan(0);\n});\n"
+  }
+ },
+ "projectRoot": "/project"
+}

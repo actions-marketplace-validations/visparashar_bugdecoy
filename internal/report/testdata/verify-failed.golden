@@ -1,0 +1,30 @@
+# Re-check failed: 1 mutant still escapes; 1 new mutant escapes
+
+- **Now caught:** 1
+- **Still escaping:** 1
+- **Newly escaping:** 1
+- **No longer present (code changed):** 0
+- **Score on changed lines now:** 50% (2 of 4 detected)
+
+## Still escaping
+
+### 1. `src/main/java/Calc.java:8` (not covered by any test)
+
+- **Code:** `t = t * 0.9;`
+- **Change:** Replaced double multiplication with division
+- **Why the tests missed it:** No test executes this line, so nothing can notice a change to it.
+- **Test to add:** No test runs this line yet. Write a test that calls this code so that it does, then: assert the exact computed value, using inputs where `+`, `-`, `*` and `/` give different answers (avoid 0, 1 and 2).
+- **Key:** `a2`
+
+## Newly escaping
+
+### 1. `src/main/java/Calc.java:12` (survived)
+
+- **Change:** negated conditional
+- **Why the tests missed it:** The tests ran with this change in place and none of them failed.
+- **Test to add:** Add an assertion that fails if this line behaves differently.
+- **Key:** `new`
+
+## Now caught
+
+- `src/main/java/Calc.java:7` changed conditional boundary by `CalcTest.boundary()`, `CalcTest.nine()`, and 1 more

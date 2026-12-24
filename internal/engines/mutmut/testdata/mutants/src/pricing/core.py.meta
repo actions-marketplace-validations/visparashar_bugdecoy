@@ -1,0 +1,128 @@
+{
+    "exit_code_by_key": {
+        "pricing.core.x_shipping__mutmut_1": 1,
+        "pricing.core.x_shipping__mutmut_2": 1,
+        "pricing.core.x_shipping__mutmut_3": 1,
+        "pricing.core.x_shipping__mutmut_4": 1,
+        "pricing.core.x_total__mutmut_1": 1,
+        "pricing.core.x_total__mutmut_2": 0,
+        "pricing.core.x_total__mutmut_3": 0,
+        "pricing.core.x_total__mutmut_4": 0,
+        "pricing.core.x_total__mutmut_5": 1,
+        "pricing.core.x_total__mutmut_6": 0,
+        "pricing.core.x_total__mutmut_7": 0
+    },
+    "hash_by_function_name": {
+        "x_shipping": "8fa85f89c704",
+        "x_total": "97929e1752ed"
+    },
+    "type_check_error_by_key": {},
+    "durations_by_key": {
+        "pricing.core.x_total__mutmut_3": 0.043836,
+        "pricing.core.x_total__mutmut_4": 0.044585,
+        "pricing.core.x_total__mutmut_1": 0.050216,
+        "pricing.core.x_total__mutmut_2": 0.050898,
+        "pricing.core.x_total__mutmut_6": 0.03595,
+        "pricing.core.x_total__mutmut_7": 0.043631,
+        "pricing.core.x_total__mutmut_5": 0.053878,
+        "pricing.core.x_shipping__mutmut_1": 0.048186,
+        "pricing.core.x_shipping__mutmut_2": 0.042547,
+        "pricing.core.x_shipping__mutmut_3": 0.037349,
+        "pricing.core.x_shipping__mutmut_4": 0.03615
+    },
+    "estimated_durations_by_key": {
+        "pricing.core.x_total__mutmut_1": 7.743099990875635e-05,
+        "pricing.core.x_total__mutmut_2": 7.743099990875635e-05,
+        "pricing.core.x_total__mutmut_3": 7.743099990875635e-05,
+        "pricing.core.x_total__mutmut_4": 7.743099990875635e-05,
+        "pricing.core.x_total__mutmut_5": 7.743099990875635e-05,
+        "pricing.core.x_total__mutmut_6": 7.743099990875635e-05,
+        "pricing.core.x_total__mutmut_7": 7.743099990875635e-05,
+        "pricing.core.x_shipping__mutmut_1": 0.00013158299998394796,
+        "pricing.core.x_shipping__mutmut_2": 0.00013158299998394796,
+        "pricing.core.x_shipping__mutmut_3": 0.00013158299998394796,
+        "pricing.core.x_shipping__mutmut_4": 0.00013158299998394796
+    },
+    "source_span_by_key": {
+        "pricing.core.x_shipping__mutmut_1": [
+            2,
+            12,
+            2,
+            18
+        ],
+        "pricing.core.x_shipping__mutmut_2": [
+            2,
+            15,
+            2,
+            18
+        ],
+        "pricing.core.x_shipping__mutmut_3": [
+            3,
+            15,
+            3,
+            16
+        ],
+        "pricing.core.x_shipping__mutmut_4": [
+            4,
+            11,
+            4,
+            12
+        ],
+        "pricing.core.x_total__mutmut_1": [
+            8,
+            4,
+            8,
+            34
+        ],
+        "pricing.core.x_total__mutmut_2": [
+            8,
+            13,
+            8,
+            34
+        ],
+        "pricing.core.x_total__mutmut_3": [
+            9,
+            15,
+            9,
+            21
+        ],
+        "pricing.core.x_total__mutmut_4": [
+            9,
+            19,
+            9,
+            21
+        ],
+        "pricing.core.x_total__mutmut_5": [
+            10,
+            8,
+            10,
+            29
+        ],
+        "pricing.core.x_total__mutmut_6": [
+            10,
+            17,
+            10,
+            29
+        ],
+        "pricing.core.x_total__mutmut_7": [
+            10,
+            26,
+            10,
+            29
+        ]
+    },
+    "removed_span_by_key": {
+        "pricing.core.x_total__mutmut_1": [
+            8,
+            13,
+            8,
+            34
+        ],
+        "pricing.core.x_total__mutmut_5": [
+            10,
+            17,
+            10,
+            29
+        ]
+    }
+}

@@ -1,0 +1,180 @@
+{
+    "schema_version": 1,
+    "go_module": "example.com/pricing",
+    "files": [
+        {
+            "file_name": "pricing.go",
+            "mutations": [
+                {
+                    "id": "pricing.go:Total:CONDITIONALS_BOUNDARY#1",
+                    "package": "example.com/pricing",
+                    "function": "Total",
+                    "type": "CONDITIONALS_BOUNDARY",
+                    "status": "LIVED",
+                    "original": "\tif quantity >= 10 {",
+                    "mutated": "\tif quantity > 10 {",
+                    "tests_run": [
+                        "example.com/pricing.TestTotal"
+                    ],
+                    "elapsed": 0.274559008,
+                    "timeout_used": 10.12760827,
+                    "line": 6,
+                    "column": 14,
+                    "end_line": 6,
+                    "end_column": 16
+                },
+                {
+                    "id": "pricing.go:Total:ARITHMETIC_BASE#2",
+                    "package": "example.com/pricing",
+                    "function": "Total",
+                    "type": "ARITHMETIC_BASE",
+                    "status": "LIVED",
+                    "original": "\t\ttotal = total * 0.9",
+                    "mutated": "\t\ttotal = total / 0.9",
+                    "tests_run": [
+                        "example.com/pricing.TestTotal"
+                    ],
+                    "elapsed": 0.29213498,
+                    "timeout_used": 10.12760827,
+                    "line": 7,
+                    "column": 17,
+                    "end_line": 7,
+                    "end_column": 18
+                },
+                {
+                    "id": "pricing.go:Total:CONDITIONALS_NEGATION#1",
+                    "package": "example.com/pricing",
+                    "function": "Total",
+                    "type": "CONDITIONALS_NEGATION",
+                    "status": "LIVED",
+                    "original": "\tif quantity >= 10 {",
+                    "mutated": "\tif quantity < 10 {",
+                    "tests_run": [
+                        "example.com/pricing.TestTotal"
+                    ],
+                    "elapsed": 0.29372894,
+                    "timeout_used": 10.12760827,
+                    "line": 6,
+                    "column": 14,
+                    "end_line": 6,
+                    "end_column": 16
+                },
+                {
+                    "id": "pricing.go:Total:ARITHMETIC_BASE#1",
+                    "package": "example.com/pricing",
+                    "function": "Total",
+                    "type": "ARITHMETIC_BASE",
+                    "status": "LIVED",
+                    "original": "\ttotal := float64(quantity) * unitPrice",
+                    "mutated": "\ttotal := float64(quantity) / unitPrice",
+                    "tests_run": [
+                        "example.com/pricing.TestTotal"
+                    ],
+                    "elapsed": 0.300661895,
+                    "timeout_used": 10.12760827,
+                    "line": 5,
+                    "column": 29,
+                    "end_line": 5,
+                    "end_column": 30
+                }
+            ]
+        }
+    ],
+    "test_efficacy": 0,
+    "mutations_coverage": 100,
+    "mutants_total": 4,
+    "mutants_killed": 0,
+    "mutants_lived": 4,
+    "mutants_not_viable": 0,
+    "mutants_not_covered": 0,
+    "mutants_timed_out": 0,
+    "mutants_run_timed_out": 0,
+    "mutants_errored": 0,
+    "mutants_flaky": 0,
+    "mutants_skipped": 0,
+    "mutants_runnable": 0,
+    "elapsed_time": 0.327836449,
+    "mutator_statistics": {
+        "arithmetic_base": 2,
+        "conditionals_negation": 1,
+        "conditionals_boundary": 1
+    },
+    "baseline_verified": true,
+    "verdict": {
+        "pass": true,
+        "tested": 4,
+        "matched_files": 1
+    },
+    "diff": {
+        "base": "6bda8072f65769ab542e1200b6dd15d5c455a76c",
+        "files": [
+            {
+                "file_name": "pricing.go",
+                "changes": [
+                    {
+                        "start_line": 1,
+                        "end_line": 10
+                    }
+                ],
+                "walked": true
+            }
+        ]
+    },
+    "test_map": {
+        "tests": 1,
+        "mapped": 1,
+        "reused": 0
+    },
+    "config": {
+        "mutants.arithmetic-base.enabled": true,
+        "mutants.conditionals-boundary.enabled": true,
+        "mutants.conditionals-negation.enabled": true,
+        "mutants.increment-decrement.enabled": true,
+        "mutants.invert-assignments.enabled": true,
+        "mutants.invert-bitwise.enabled": false,
+        "mutants.invert-bwassign.enabled": true,
+        "mutants.invert-logical.enabled": true,
+        "mutants.invert-loopctrl.enabled": false,
+        "mutants.invert-negatives.enabled": true,
+        "mutants.remove-self-assignments.enabled": true,
+        "silent": false,
+        "unleash.cache-dir": "",
+        "unleash.cache-env-ignore": "",
+        "unleash.cache-salt": "",
+        "unleash.ci-output": "",
+        "unleash.compile-allowance": "2m0s",
+        "unleash.confirm-kills": 0,
+        "unleash.coverage-elapsed": "",
+        "unleash.coverage-profile": "",
+        "unleash.coverage-profile-out": "",
+        "unleash.coverpkg": "",
+        "unleash.cross-package": false,
+        "unleash.diff": "6bda8072f65769ab542e1200b6dd15d5c455a76c",
+        "unleash.dry-run": false,
+        "unleash.exclude-files": [],
+        "unleash.fail-on": "",
+        "unleash.integration": false,
+        "unleash.mutant": "",
+        "unleash.output": "/tmp/grem.json",
+        "unleash.output-diff-statuses": "",
+        "unleash.output-statuses": "",
+        "unleash.retry-timed-out": false,
+        "unleash.schemata": false,
+        "unleash.schemata-build-timeout": "0s",
+        "unleash.tags": "",
+        "unleash.test-cpu": 0,
+        "unleash.test-map-dir": "",
+        "unleash.test-map-workers": 0,
+        "unleash.test-memory-limit": "",
+        "unleash.test-selection": true,
+        "unleash.threshold.efficacy": "0",
+        "unleash.threshold.min-mutants": 0,
+        "unleash.threshold.mutant-coverage": "0",
+        "unleash.threshold.packages": null,
+        "unleash.timeout-coefficient": 0,
+        "unleash.timeout-max": "0s",
+        "unleash.timeout-min": "0s",
+        "unleash.workers": 4
+    },
+    "timeout": 10.12760827
+}

@@ -1,0 +1,10 @@
+{
+ "tests_by_mangled_function_name": {
+  "pricing.core.x_shipping": [
+   "tests/test_core.py::test_shipping"
+  ],
+  "pricing.core.x_total": [
+   "tests/test_core.py::test_total"
+  ]
+ }
+}

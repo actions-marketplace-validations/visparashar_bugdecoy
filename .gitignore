@@ -1,0 +1,17 @@
+# Build output
+/catchcheck
+/dist/
+/coverage.out
+
+# The tool's own state when it is run on this repository
+.catchcheck/
+
+# Example runs
+examples/**/node_modules/
+examples/**/target/
+examples/**/build/
+examples/**/.gradle/
+examples/**/mutants/
+examples/**/reports/
+examples/**/.stryker-tmp/
+self-check-report.md

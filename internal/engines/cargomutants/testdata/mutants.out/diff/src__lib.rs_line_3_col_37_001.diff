@@ -1,0 +1,15 @@
+--- src/lib.rs
++++ replace * with / in total
+@@ -1,11 +1,11 @@
+ /// Returns the order total after the bulk discount.
+ pub fn total(quantity: u32, unit_price: f64) -> f64 {
+-    let mut total = quantity as f64 * unit_price;
++    let mut total = quantity as f64 / /* ~ changed by cargo-mutants ~ */ unit_price;
+     if quantity >= 10 {
+         total *= 0.9;
+     }
+     total
+ }
+ 
+ #[cfg(test)]
+ mod tests {
