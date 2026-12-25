@@ -167,21 +167,25 @@ func (b build) cleanNote() string {
 	return fmt.Sprintf("PIT stopped before testing, which usually means classes compiled on another branch are still in the build output, so the build was run once more from clean. This deleted the build output (%s) of the project, as `%s clean` does; your next build recreates it.", dir, tool)
 }
 
-// withClean returns cmd with the build's clean step added in front.
+// withClean returns cmd with the build's clean step added in front of the
+// first goal or task, after the options that come before it.
 func (b build) withClean(cmd engine.Command) engine.Command {
-	args := append([]string(nil), cmd.Args...)
 	at := 0
-	for i, a := range args {
-		if a == "-B" || a == "--console=plain" || a == "--init-script" || i > 0 && args[i-1] == "--init-script" {
-			at = i + 1
-			continue
+options:
+	for at < len(cmd.Args) {
+		switch cmd.Args[at] {
+		case "-B", "--console=plain":
+			at++
+		case "--init-script":
+			at = min(at+2, len(cmd.Args))
+		default:
+			break options
 		}
-		break
 	}
-	with := make([]string, 0, len(args)+1)
-	with = append(with, args[:at]...)
+	var with []string
+	with = append(with, cmd.Args[:at]...)
 	with = append(with, "clean")
-	with = append(with, args[at:]...)
+	with = append(with, cmd.Args[at:]...)
 	cmd.Args = with
 	return cmd
 }

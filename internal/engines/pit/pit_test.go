@@ -536,6 +536,18 @@ func TestWithClean(t *testing.T) {
 	if strings.Join(gradle.Args, " ") != "--init-script /w/pit.gradle --console=plain :app:pitest --offline" {
 		t.Error("withClean changed its input")
 	}
+	for args, want := range map[string]string{
+		"test-compile x":          "clean test-compile x",
+		"-B":                      "-B clean",
+		"--init-script":           "--init-script clean",
+		"-B -B goal":              "-B -B clean goal",
+		"-B --init-script s goal": "-B --init-script s clean goal",
+	} {
+		got := strings.Join(build{}.withClean(engine.Command{Args: strings.Fields(args)}).Args, " ")
+		if got != want {
+			t.Errorf("withClean(%q) = %q, want %q", args, got, want)
+		}
+	}
 	for _, out := range []string{"NoSuchFieldError: x", "AbstractMethodError", "IncompatibleClassChangeError", "Coverage generation minion exited abnormally! (UNKNOWN_ERROR)"} {
 		if !staleClasses(out) {
 			t.Errorf("%q not seen as stale classes", out)
