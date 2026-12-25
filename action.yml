@@ -34,7 +34,9 @@ runs:
   steps:
     - uses: actions/setup-go@v5
       with:
-        go-version-file: ${{ github.action_path }}/go.mod
+        # The newest Go, so that engines installed later (Gremlins needs a
+        # recent release) keep working after this step.
+        go-version: stable
         cache: false
 
     - name: Build the checker
