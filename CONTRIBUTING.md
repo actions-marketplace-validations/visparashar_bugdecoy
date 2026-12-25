@@ -1,6 +1,7 @@
 # Contributing
 
-Thank you for helping. This file covers how to set up, what a change needs
+Thank you for helping. Everyone taking part follows the
+[code of conduct](CODE_OF_CONDUCT.md). This file covers how to set up, what a change needs
 before it can be merged, and how the tests are organised. For how the code
 fits together, read [ARCHITECTURE.md](ARCHITECTURE.md) first.
 
@@ -75,6 +76,14 @@ Follow "Adding a language" in [ARCHITECTURE.md](ARCHITECTURE.md). In short:
 an adapter in `internal/engines/<name>/`, registered in `engines.All`, tested
 against a recorded report, with an example and a demo that shows escaped
 mutants and then a passing re-check.
+
+## Releasing
+
+Maintainers release from the Actions tab: **Release > Run workflow**, type the
+version (for example `v0.1.1`) and run it on `main`. The workflow runs the
+tests, creates the tag, builds the binaries with GoReleaser and moves the
+major tag (`v0`) that the GitHub Action uses. Add the version's notes to
+CHANGELOG.md first.
 
 ## Reporting problems
 

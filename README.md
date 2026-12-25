@@ -1,5 +1,10 @@
 # catchcheck
 
+[![CI](https://github.com/visparashar/catchcheck/actions/workflows/ci.yml/badge.svg)](https://github.com/visparashar/catchcheck/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/visparashar/catchcheck)](https://github.com/visparashar/catchcheck/releases)
+[![Go Reference](https://pkg.go.dev/badge/github.com/visparashar/catchcheck.svg)](https://pkg.go.dev/github.com/visparashar/catchcheck)
+[![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
+
 **Coverage tells you your code ran. This tells you your tests would catch a bug.**
 
 `catchcheck` runs mutation testing on only the lines a change touched, hands the
@@ -242,6 +247,21 @@ make self-check  # mutation-test this tool with itself (needs gremlins)
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for how the code is organised and how to
 add a language, and [CONTRIBUTING.md](CONTRIBUTING.md) for how to contribute.
+
+## Roadmap
+
+- Run the test suite on Windows in CI; Windows binaries are built but untested.
+- Scope Kotlin runs by function, as Java and Python already are.
+- More engines, if people ask for them: Infection for PHP, Stryker.NET for C#.
+
+Ideas and votes are welcome as issues.
+
+## Community
+
+- [CONTRIBUTING.md](CONTRIBUTING.md): how to build, test and send a change.
+- [SUPPORT.md](SUPPORT.md): where to ask for help.
+- [SECURITY.md](SECURITY.md): how to report a security problem privately.
+- [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md): the Contributor Covenant 2.1.
 
 ## License
 

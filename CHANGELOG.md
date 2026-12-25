@@ -21,3 +21,6 @@ First version.
 - `--engine-arg` to pass options to one engine's tool; `verify` reuses them.
 - MCP server over stdio with `mutation_check` and `mutation_verify` tools.
 - GitHub Action, release configuration and a checksum-verified installer.
+- Release workflow that can be started from the Actions tab, CodeQL scanning,
+  Dependabot, issue and pull request templates, security policy and code of
+  conduct.

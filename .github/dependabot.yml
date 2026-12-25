@@ -1,0 +1,15 @@
+# Weekly pull requests for outdated GitHub Actions and Go modules. The
+# examples pin their tools on purpose and are left out.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: weekly

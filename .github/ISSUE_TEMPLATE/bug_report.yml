@@ -1,0 +1,46 @@
+name: Bug report
+description: catchcheck gave a wrong result, a confusing message or crashed.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you ran, what you expected and what you got.
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command and output
+      description: The command, and the "Engine problems" part of .catchcheck/report.md if there is one.
+      render: text
+    validations:
+      required: true
+  - type: dropdown
+    id: engine
+    attributes:
+      label: Language
+      options:
+        - Java or Kotlin (Maven)
+        - Java or Kotlin (Gradle)
+        - Go
+        - Python
+        - JavaScript or TypeScript
+        - Rust
+        - More than one
+        - Not engine-specific
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Output of `catchcheck version`, and the engine's own version.
+    validations:
+      required: true
+  - type: input
+    id: repo
+    attributes:
+      label: Public repository and commit (optional)
+      description: If it happens on a public project, the repository, commit and base you used help most.

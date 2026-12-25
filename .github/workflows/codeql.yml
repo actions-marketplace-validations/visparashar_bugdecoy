@@ -1,0 +1,31 @@
+name: CodeQL
+
+# Code scanning is free for public repositories. On a private repository it
+# needs GitHub Advanced Security, so the job is skipped until the repository
+# is public.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: go
+      - run: go build ./...
+      - uses: github/codeql-action/analyze@v3
