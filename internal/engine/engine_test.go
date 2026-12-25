@@ -3,11 +3,14 @@ package engine_test
 import (
 	"bytes"
 	"context"
+	"errors"
+	"os"
 	"path/filepath"
 	"reflect"
 	"runtime"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/visparashar/catchcheck/internal/engine"
 	"github.com/visparashar/catchcheck/internal/engine/enginetest"
@@ -163,3 +166,73 @@ func TestOSExecutorWithoutLog(t *testing.T) {
 		t.Errorf("Run without a log = %+v, %v", out, err)
 	}
 }
+
+// Mutation tools start test runners. Cancelling must stop those too, even
+// when they ignore the polite signal, instead of waiting for them.
+//
+// The scripts loop over short sleeps: a process that is being started while
+// the signal is sent can miss it, and must not decide how long this takes.
+func TestCancelStopsTheWholeProcessTree(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("uses sh and process groups")
+	}
+	for name, tt := range map[string]struct {
+		script string
+		atMost time.Duration
+	}{
+		"polite":   {"sh -c 'echo started; for i in 1 2 3 4 5 6 7 8 9 10; do sleep 0.5; done; touch survived' & wait", 2 * time.Second},
+		"stubborn": {"trap '' TERM; sh -c 'trap \"\" TERM; echo started; for i in 1 2 3 4 5 6 7 8 9 10; do sleep 3; done; touch survived'", 6 * time.Second},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			dir := t.TempDir()
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			started := time.Now()
+			_, err := engine.OSExecutor{}.Run(ctx, engine.Command{Dir: dir, Name: "sh", Args: []string{"-c", tt.script}},
+				writerFunc(func(p []byte) (int, error) { cancel(); return len(p), nil }))
+			if !errors.Is(err, context.Canceled) {
+				t.Errorf("err = %v, want context.Canceled", err)
+			}
+			if took := time.Since(started); took > tt.atMost {
+				t.Errorf("Run returned %v after the cancel", took)
+			}
+			if _, err := os.Stat(filepath.Join(dir, "survived")); err == nil {
+				t.Error("a process outlived the cancel")
+			}
+		})
+	}
+}
+
+// A cancelled tool may clean up after itself, and what it leaves running
+// without telling anyone is stopped as well.
+func TestCancelLetsTheToolCleanUp(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("uses sh and process groups")
+	}
+	t.Parallel()
+	dir := t.TempDir()
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	// "started" comes from the process that is left running, once it ignores
+	// the signal, so that only the final kill can stop it.
+	script := `trap 'sleep 0.3; touch cleaned; exit' TERM
+(trap '' TERM; echo started; exec >/dev/null 2>&1; sleep 1.5; touch survived) &
+while :; do sleep 0.05; done`
+	_, err := engine.OSExecutor{}.Run(ctx, engine.Command{Dir: dir, Name: "sh", Args: []string{"-c", script}},
+		writerFunc(func(p []byte) (int, error) { cancel(); return len(p), nil }))
+	if !errors.Is(err, context.Canceled) {
+		t.Errorf("err = %v, want context.Canceled", err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "cleaned")); err != nil {
+		t.Error("the tool was killed before it could clean up")
+	}
+	time.Sleep(2 * time.Second)
+	if _, err := os.Stat(filepath.Join(dir, "survived")); err == nil {
+		t.Error("a process outlived the cancel")
+	}
+}
+
+type writerFunc func([]byte) (int, error)
+
+func (f writerFunc) Write(p []byte) (int, error) { return f(p) }
