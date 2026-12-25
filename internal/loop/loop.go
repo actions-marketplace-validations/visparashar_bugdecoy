@@ -39,6 +39,7 @@ type Options struct {
 	Exec     engine.Executor
 	Git      diffscope.Git
 	Log      io.Writer // engine output; nil to discard
+	Notes    io.Writer // what engines did to the project; nil to discard
 	Now      func() time.Time
 	// EngineArgs are extra arguments per engine name. Verify uses the
 	// baseline's when this is nil.
@@ -65,6 +66,9 @@ func (o *Options) defaults() error {
 	}
 	if o.Log == nil {
 		o.Log = io.Discard
+	}
+	if o.Notes == nil {
+		o.Notes = io.Discard
 	}
 	if o.Now == nil {
 		o.Now = time.Now
@@ -238,6 +242,10 @@ func runEngine(ctx context.Context, opts *Options, scope *diffscope.Scope, e eng
 	ms, err := e.Run(ctx, engine.Request{
 		Root: opts.Root, Scope: scope, Files: files, WorkDir: work,
 		Exec: opts.Exec, Git: opts.Git, Log: opts.Log, Args: opts.EngineArgs[e.Name()],
+		Note: func(s string) {
+			run.Notes = append(run.Notes, s)
+			fmt.Fprintf(opts.Notes, "Note (%s): %s\n", e.Name(), s)
+		},
 	})
 	run.Duration = opts.Now().Sub(start)
 	if ctx.Err() != nil {

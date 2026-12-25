@@ -476,9 +476,9 @@ func TestStaleClassesRebuildFromClean(t *testing.T) {
 		enginetest.WriteFile(t, filepath.Join(c.Dir, "target/pit-reports/mutations.xml"), report)
 		return engine.Outcome{}, nil
 	}
-	var log strings.Builder
+	var notes []string
 	req := request(root, exec, "src/main/java/com/example/pricing/PriceCalculator.java")
-	req.Log = &log
+	req.Note = func(s string) { notes = append(notes, s) }
 	ms, err := Engine{}.Run(context.Background(), req)
 	if err != nil || len(ms) != 5 {
 		t.Fatalf("got %d mutants, %v", len(ms), err)
@@ -492,8 +492,11 @@ func TestStaleClassesRebuildFromClean(t *testing.T) {
 	if strings.Contains(strings.Join(exec.Calls[0].Args, " "), "clean") {
 		t.Error("the first run should not clean")
 	}
-	if !strings.Contains(log.String(), "rebuilding from clean") {
-		t.Errorf("log: %q", log.String())
+	if len(notes) != 1 || !strings.Contains(notes[0], "deleted the build output (target/)") || !strings.Contains(notes[0], "`mvn clean`") {
+		t.Errorf("notes: %q", notes)
+	}
+	if n := (build{tool: "gradle"}).cleanNote(); !strings.Contains(n, "(build/)") || !strings.Contains(n, "`gradle clean`") {
+		t.Errorf("gradle note: %q", n)
 	}
 
 	// Still stale after the clean build: one retry only, then a clear failure.

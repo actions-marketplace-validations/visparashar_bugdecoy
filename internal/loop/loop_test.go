@@ -344,3 +344,28 @@ func TestRunKeepsPartialResults(t *testing.T) {
 		t.Errorf("report = %+v", r)
 	}
 }
+
+func TestEngineNotesReachTheReportAndTheUser(t *testing.T) {
+	root := repo(t)
+	e := &fakeEngine{results: func(req engine.Request) ([]mutant.Mutant, error) {
+		req.Note("deleted the build output")
+		return []mutant.Mutant{survivedAt(6, "`>=` became `>`")}, nil
+	}}
+	opts := options(root, e)
+	var notes strings.Builder
+	opts.Notes = &notes
+	r, err := loop.Run(context.Background(), opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(r.Engines) != 1 || len(r.Engines[0].Notes) != 1 {
+		t.Fatalf("engines: %+v", r.Engines)
+	}
+	if notes.String() != "Note (fake): deleted the build output\n" {
+		t.Errorf("notes written: %q", notes.String())
+	}
+	md := string(enginetest.ReadFile(t, filepath.Join(root, ".catchcheck", loop.ReportMD)))
+	if !strings.Contains(md, "- **Note (fake):** deleted the build output") {
+		t.Errorf("report lacks the note:\n%s", md)
+	}
+}

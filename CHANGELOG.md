@@ -19,7 +19,8 @@ First version.
 - Java runs skip the methods a change did not touch, and Python runs select
   only the changed functions.
 - Java runs rebuild from clean once when PIT stops because classes compiled
-  on another branch are still in the build directory.
+  on another branch are still in the build directory, and say that this
+  deleted the build output.
 - `--engine-arg` to pass options to one engine's tool; `verify` reuses them.
 - MCP server over stdio with `mutation_check` and `mutation_verify` tools.
 - `verify` passes only on proof: mutants that disappeared because the code was

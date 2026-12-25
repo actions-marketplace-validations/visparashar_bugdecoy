@@ -97,8 +97,8 @@ func (e Engine) Run(ctx context.Context, req engine.Request) ([]mutant.Mutant, e
 		// Classes compiled on another branch or commit are still in the
 		// build directory and no longer match the sources. Build once from
 		// clean, as a person would.
-		if req.Log != nil {
-			fmt.Fprintln(req.Log, "==> pit: compiled classes from an earlier build do not match; rebuilding from clean")
+		if req.Note != nil {
+			req.Note(b.cleanNote())
 		}
 		cmd = b.withClean(cmd)
 		if res, err = req.Exec.Run(ctx, cmd, req.Log); err != nil {

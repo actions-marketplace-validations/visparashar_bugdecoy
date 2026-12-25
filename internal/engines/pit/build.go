@@ -158,6 +158,15 @@ func staleClasses(output string) bool {
 	return false
 }
 
+// cleanNote says what a clean rebuild does to the user's project.
+func (b build) cleanNote() string {
+	dir, tool := "target/", "mvn"
+	if b.tool == "gradle" {
+		dir, tool = "build/", "gradle"
+	}
+	return fmt.Sprintf("PIT stopped before testing, which usually means classes compiled on another branch are still in the build output, so the build was run once more from clean. This deleted the build output (%s) of the project, as `%s clean` does; your next build recreates it.", dir, tool)
+}
+
 // withClean returns cmd with the build's clean step added in front.
 func (b build) withClean(cmd engine.Command) engine.Command {
 	args := append([]string(nil), cmd.Args...)

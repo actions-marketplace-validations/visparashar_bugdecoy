@@ -74,6 +74,11 @@ func Markdown(r *mutant.Report) string {
 	if engines := engineList(r); engines != "" {
 		fmt.Fprintf(&b, "- **Engines:** %s\n", engines)
 	}
+	for _, e := range r.Engines {
+		for _, n := range e.Notes {
+			fmt.Fprintf(&b, "- **Note (%s):** %s\n", e.Engine, n)
+		}
+	}
 	escaped := r.Escaped()
 	if len(escaped) > 0 {
 		b.WriteString("\n## Instructions for the coding agent\n\n")

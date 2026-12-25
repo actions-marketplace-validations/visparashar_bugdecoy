@@ -161,7 +161,7 @@ func (a *App) options(c common) (loop.Options, error) {
 	if err != nil {
 		return loop.Options{}, err
 	}
-	opts := loop.Options{Root: c.root, Base: c.base, Engines: es, Exec: a.Exec, Git: a.Git, EngineArgs: c.args}
+	opts := loop.Options{Root: c.root, Base: c.base, Engines: es, Exec: a.Exec, Git: a.Git, EngineArgs: c.args, Notes: a.Stderr}
 	if !c.quiet {
 		opts.Log = a.Stderr
 	}

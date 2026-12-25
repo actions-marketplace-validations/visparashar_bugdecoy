@@ -36,6 +36,9 @@ type EngineRun struct {
 	Log      string        `json:"log,omitempty"`
 	Mutants  int           `json:"mutants"`
 	Duration time.Duration `json:"durationNanos"`
+	// Notes tell the user what the engine did to their project beyond
+	// running it, such as deleting build output.
+	Notes []string `json:"notes,omitempty"`
 }
 
 // Engine run statuses.

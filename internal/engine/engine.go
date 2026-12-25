@@ -53,6 +53,10 @@ type Request struct {
 	Exec    Executor
 	Git     diffscope.Git
 	Log     io.Writer // receives the tool's output as it runs
+	// Note, when set, tells the user something the adapter did to their
+	// project beyond running the tool, such as deleting build output. It
+	// reaches the terminal and the report, also with --quiet.
+	Note func(string)
 	// Args are extra arguments for the tool, given with --engine-arg. The
 	// adapter appends them to the command that runs the mutations.
 	Args []string

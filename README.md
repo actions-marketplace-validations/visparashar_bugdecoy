@@ -91,7 +91,11 @@ The full output for every language is in [docs/demo-output](docs/demo-output).
 | JavaScript, TypeScript | [StrykerJS](https://stryker-mutator.io) | changed line ranges (native `--mutate file:a-b`) | `@stryker-mutator/core` and your runner plugin as dev dependencies |
 | Rust | [cargo-mutants](https://mutants.rs) | changed lines (native `--in-diff`) | `cargo install cargo-mutants` |
 
-Your build files are never edited. Several languages in one repository work:
+Your build files are never edited. For Java, if PIT stops because classes
+compiled on another branch are still in the build output, catchcheck runs
+the build once more from clean, which deletes `target/` (Maven) or `build/`
+(Gradle) as `mvn clean` or `gradle clean` would, and says so in its output
+and the report. Several languages in one repository work:
 every engine whose files changed runs, and their results are merged.
 
 ## Install
