@@ -137,6 +137,46 @@ func (b build) command(ctx context.Context, req engine.Request, byModule map[str
 	return engine.Command{Dir: req.Root, Name: bin, Args: args}, nil
 }
 
+// staleClasses reports whether a build failed because compiled classes left
+// from an earlier build may no longer fit together, which happens after
+// switching branches without a clean build. Without -Dverbose, PIT reports
+// that case only as its coverage process dying, so that counts too: one
+// rebuild from clean is cheap next to a run that cannot start.
+func staleClasses(output string) bool {
+	for _, s := range []string{
+		"Coverage generation minion exited abnormally",
+		"disagree on InnerClasses attribute",
+		"IncompatibleClassChangeError",
+		"NoSuchMethodError",
+		"NoSuchFieldError",
+		"AbstractMethodError",
+	} {
+		if strings.Contains(output, s) {
+			return true
+		}
+	}
+	return false
+}
+
+// withClean returns cmd with the build's clean step added in front.
+func (b build) withClean(cmd engine.Command) engine.Command {
+	args := append([]string(nil), cmd.Args...)
+	at := 0
+	for i, a := range args {
+		if a == "-B" || a == "--console=plain" || a == "--init-script" || i > 0 && args[i-1] == "--init-script" {
+			at = i + 1
+			continue
+		}
+		break
+	}
+	with := make([]string, 0, len(args)+1)
+	with = append(with, args[:at]...)
+	with = append(with, "clean")
+	with = append(with, args[at:]...)
+	cmd.Args = with
+	return cmd
+}
+
 // JUnit5PluginVersion is the pitest-junit5-plugin the adapter adds when a
 // Maven build uses JUnit 5 without configuring the plugin itself.
 const JUnit5PluginVersion = "1.2.3"
@@ -266,6 +306,12 @@ func explain(name string, b build, cmd engine.Command, output string) *engine.Fa
 			f.Reason += ": " + strings.Join(classes, ", ")
 			f.Hint += ", or leave them out of the check with " + "`--engine-arg pit=-DexcludedTestClasses=" + strings.Join(classes, ",") + "`"
 		}
+	case strings.Contains(output, "Coverage generation minion exited abnormally"):
+		f.Reason = "PIT's test process stopped while measuring coverage, even after a clean build"
+		f.Hint = "run again with `--engine-arg pit=-Dverbose=true` to see the error from PIT's test process; a test that ends the JVM or needs a setting the build gives it is the usual cause"
+	case staleClasses(output):
+		f.Reason = "compiled classes do not match each other, even after a clean build"
+		f.Hint = "check that the project builds and its tests pass with a clean build of its own"
 	case strings.Contains(output, "There are test failures"):
 		f.Reason = "the tests fail without any mutation"
 		f.Hint = "make the test suite pass first; mutation results are meaningless on a red build"

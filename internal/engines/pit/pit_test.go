@@ -463,3 +463,82 @@ func TestExplainNamesTestsFailingUnderPIT(t *testing.T) {
 		t.Errorf("without class names: %q / %q", f.Reason, f.Hint)
 	}
 }
+
+func TestStaleClassesRebuildFromClean(t *testing.T) {
+	root := project(t, "pom.xml", "src/test/java/com/example/pricing/PriceCalculatorTest.java")
+	report := enginetest.ReadFile(t, "testdata/mutations.xml")
+	stale := "java.lang.IncompatibleClassChangeError: a.FooTest and a.FooTest$Inner disagree on InnerClasses attribute"
+	exec := &enginetest.Exec{Paths: map[string]string{"mvn": "/usr/bin/mvn"}}
+	exec.Handler = func(c engine.Command) (engine.Outcome, error) {
+		if len(exec.Calls) == 1 {
+			return engine.Outcome{ExitCode: 1, Output: stale}, nil
+		}
+		enginetest.WriteFile(t, filepath.Join(c.Dir, "target/pit-reports/mutations.xml"), report)
+		return engine.Outcome{}, nil
+	}
+	var log strings.Builder
+	req := request(root, exec, "src/main/java/com/example/pricing/PriceCalculator.java")
+	req.Log = &log
+	ms, err := Engine{}.Run(context.Background(), req)
+	if err != nil || len(ms) != 5 {
+		t.Fatalf("got %d mutants, %v", len(ms), err)
+	}
+	if len(exec.Calls) != 2 {
+		t.Fatalf("ran %d commands, want a retry", len(exec.Calls))
+	}
+	if got := exec.Calls[1].Args[:3]; strings.Join(got, " ") != "-B clean test-compile" {
+		t.Errorf("retry args start %v", got)
+	}
+	if strings.Contains(strings.Join(exec.Calls[0].Args, " "), "clean") {
+		t.Error("the first run should not clean")
+	}
+	if !strings.Contains(log.String(), "rebuilding from clean") {
+		t.Errorf("log: %q", log.String())
+	}
+
+	// Still stale after the clean build: one retry only, then a clear failure.
+	exec = &enginetest.Exec{Paths: map[string]string{"mvn": "/usr/bin/mvn"}, Handler: func(engine.Command) (engine.Outcome, error) {
+		return engine.Outcome{ExitCode: 1, Output: "java.lang.NoSuchMethodError: a.B.c()"}, nil
+	}}
+	_, err = Engine{}.Run(context.Background(), request(root, exec, "src/main/java/com/example/pricing/PriceCalculator.java"))
+	var f *engine.Failure
+	if !errors.As(err, &f) || !strings.Contains(f.Reason, "even after a clean build") || len(exec.Calls) != 2 {
+		t.Errorf("after a clean retry: %v, %d calls", err, len(exec.Calls))
+	}
+
+	// PIT's coverage process dying is retried too, and explained if it persists.
+	exec = &enginetest.Exec{Paths: map[string]string{"mvn": "/usr/bin/mvn"}, Handler: func(engine.Command) (engine.Outcome, error) {
+		return engine.Outcome{ExitCode: 1, Output: "Coverage generation minion exited abnormally! (UNKNOWN_ERROR)"}, nil
+	}}
+	_, err = Engine{}.Run(context.Background(), request(root, exec, "src/main/java/com/example/pricing/PriceCalculator.java"))
+	if !errors.As(err, &f) || !strings.Contains(f.Hint, "-Dverbose=true") || len(exec.Calls) != 2 {
+		t.Errorf("coverage process died: %v, %d calls", err, len(exec.Calls))
+	}
+
+	// Other failures are not retried.
+	exec = &enginetest.Exec{Paths: map[string]string{"mvn": "/usr/bin/mvn"}, Handler: func(engine.Command) (engine.Outcome, error) {
+		return engine.Outcome{ExitCode: 1, Output: "BUILD FAILURE"}, nil
+	}}
+	_, _ = Engine{}.Run(context.Background(), request(root, exec, "src/main/java/com/example/pricing/PriceCalculator.java"))
+	if len(exec.Calls) != 1 {
+		t.Errorf("an ordinary failure was retried %d times", len(exec.Calls)-1)
+	}
+}
+
+func TestWithClean(t *testing.T) {
+	gradle := engine.Command{Args: []string{"--init-script", "/w/pit.gradle", "--console=plain", ":app:pitest", "--offline"}}
+	if got := strings.Join(build{tool: "gradle"}.withClean(gradle).Args, " "); got != "--init-script /w/pit.gradle --console=plain clean :app:pitest --offline" {
+		t.Errorf("gradle: %s", got)
+	}
+	if strings.Join(gradle.Args, " ") != "--init-script /w/pit.gradle --console=plain :app:pitest --offline" {
+		t.Error("withClean changed its input")
+	}
+	for _, out := range []string{"NoSuchFieldError: x", "AbstractMethodError", "IncompatibleClassChangeError", "Coverage generation minion exited abnormally! (UNKNOWN_ERROR)"} {
+		if !staleClasses(out) {
+			t.Errorf("%q not seen as stale classes", out)
+		}
+	}
+	if staleClasses("Tests failed") {
+		t.Error("an ordinary failure seen as stale classes")
+	}
+}
