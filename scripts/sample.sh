@@ -16,6 +16,7 @@ export GIT_AUTHOR_NAME=demo GIT_AUTHOR_EMAIL=demo@example.invalid
 export GIT_COMMITTER_NAME=demo GIT_COMMITTER_EMAIL=demo@example.invalid
 
 mkdir -p "$work"
+work="$(cd "$work" && pwd)" # it may be given relative to here
 cp -R "$src/base/." "$work/"
 cd "$work"
 git init -q -b main
