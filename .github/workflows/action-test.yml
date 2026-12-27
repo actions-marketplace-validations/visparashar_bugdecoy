@@ -107,3 +107,58 @@ jobs:
       - run: '[[ "$ESCAPED" == 0 ]]'
         env:
           ESCAPED: ${{ steps.fixed.outputs.escaped }}
+
+  # The comment, on the pull request that is being tested: added, updated by the
+  # next run, and taken away again.
+  comment:
+    if: github.event_name == 'pull_request' && !github.event.pull_request.head.repo.fork && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      COMMENTS: repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments?per_page=100
+      OURS: '.[] | select(.user.type == "Bot" and (.body | startswith("<!-- bugdecoy: sample -->")))'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+      - run: go install github.com/go-gremlins/gremlins/cmd/gremlins@v0.10.2
+      - run: scripts/sample.sh go sample
+
+      - name: Add the comment
+        uses: ./
+        with:
+          working-directory: sample
+          base: main~1
+          fail-on-escaped: "false"
+          comment: "true"
+      - name: There is one comment, with a task in it
+        run: gh api --paginate "$COMMENTS" | jq -e -s "[.[] | $OURS] | length == 1 and (.[0].body | contains(\"Test to add\"))"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - run: cp -R examples/go/agent-fix/. sample/
+      - name: Update the comment
+        uses: ./
+        with:
+          working-directory: sample
+          base: main~1
+          comment: "true"
+      - name: It is still one comment, and the task is gone
+        run: gh api --paginate "$COMMENTS" | jq -e -s "[.[] | $OURS] | length == 1 and (.[0].body | contains(\"Test to add\") | not)"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Take it away
+        if: always()
+        run: |
+          gh api --paginate "$COMMENTS" | jq -r "$OURS | .id" | while read -r id; do
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/issues/comments/$id"
+          done
+        env:
+          GH_TOKEN: ${{ github.token }}
