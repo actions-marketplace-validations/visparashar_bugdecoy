@@ -104,6 +104,11 @@ GitHub Action uses. Last, the published release is installed on Linux and macOS
 to see that it works. If it fails, fix the cause or use **Re-run failed jobs**;
 it continues where it stopped.
 
+Each release's run says how to list that version on GitHub Marketplace, which
+only the owner can do, on the release page. The Action workflow tests
+`action.yml` on a sample change in every language, and
+`scripts/check-action.py` checks it against what Marketplace asks for.
+
 To release by hand, including pre-releases such as `v0.2.0-rc.1`, use
 **Actions > Release > Run workflow** on `main` and type the version.
 

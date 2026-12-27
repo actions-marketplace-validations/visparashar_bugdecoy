@@ -206,12 +206,13 @@ bugdecoy run --format json</code></pre>
 
 <section class="band" id="ci"><div class="in two">
 <div><h2>On every pull request</h2>
-<p>The GitHub Action writes the report to the job summary and can fail the check when a mutant escapes.</p>
+<p>The GitHub Action writes the report to the job summary, can fail the check when a mutant escapes, and can keep the report on the pull request as one comment.</p>
 <p>Use <code>pull_request</code>, not <code>pull_request_target</code>: the job runs the pull request's own code, which must not reach your secrets.</p>
-<p><a href="https://github.com/visparashar/bugdecoy/blob/main/examples/github-workflow.yml">A longer example</a> sets up each language and posts the report as a comment.</p></div>
+<p><a href="https://github.com/visparashar/bugdecoy/blob/main/docs/action.md">All its options</a>, and <a href="https://github.com/visparashar/bugdecoy/blob/main/examples/github-workflow.yml">a longer example</a> that sets up each language.</p></div>
 <pre><code><b>on:</b> pull_request
 <b>permissions:</b>
   contents: read
+  pull-requests: write
 <b>jobs:</b>
   mutation:
     runs-on: ubuntu-latest
@@ -223,7 +224,7 @@ bugdecoy run --format json</code></pre>
         with: { distribution: temurin, java-version: "21" }
       - uses: <b>visparashar/bugdecoy@v0</b>
         with:
-          fail-on-escaped: "true"</code></pre>
+          comment: "true"</code></pre>
 </div></section>
 
 <section class="band soft" id="languages"><div class="in">

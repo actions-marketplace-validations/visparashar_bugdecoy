@@ -177,6 +177,19 @@ jobs:
           gh release create "$VERSION" dist/*.tar.gz dist/*.zip dist/*.sbom.json dist/checksums.txt \
             --verify-tag --title "$VERSION" --notes-file dist/CHANGELOG.md "${flags[@]}"
 
+      # Marketplace has no API: each version is listed by ticking a box on its
+      # release page, with the owner's two-factor sign-in.
+      - name: Say how to list it on GitHub Marketplace
+        if: ${{ !contains(inputs.version || github.ref_name, '-') }}
+        run: |
+          {
+            echo "### List $VERSION on GitHub Marketplace"
+            echo
+            echo "1. Open [the release]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/edit/$VERSION)."
+            echo "2. Tick **Publish this Action to the GitHub Marketplace**."
+            echo "3. Choose **Testing** and **Code quality**, then **Update release**."
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Move the major tag used by the GitHub Action
         run: |
           major="${VERSION%%.*}"

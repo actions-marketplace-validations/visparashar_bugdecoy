@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: write # for the comment
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
@@ -28,3 +29,4 @@ jobs:
       - uses: ./
         with:
           engines: go
+          comment: "true"

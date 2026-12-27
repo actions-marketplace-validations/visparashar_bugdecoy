@@ -24,8 +24,9 @@ lint: ## Run golangci-lint
 vuln: ## Look for known vulnerabilities in Go and the modules used
 	go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
 
-docs: ## Check the links inside the docs and the site
+docs: ## Check the links inside the docs and the site, and action.yml
 	scripts/check-docs.py
+	scripts/check-action.py
 
 fmt: ## Format the code
 	gofmt -s -w .

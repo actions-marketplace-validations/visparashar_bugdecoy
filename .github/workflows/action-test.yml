@@ -1,0 +1,109 @@
+# Uses the GitHub Action the way another repository would, on a small sample
+# change in each language: it must find the bugs the weak test misses, fail
+# when asked to, and pass once the test is a real one.
+name: Action
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: action-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sample:
+    # A branch in this repository is tested when it is pushed.
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.fork
+    strategy:
+      fail-fast: false
+      matrix:
+        example: [go, python, typescript, java-maven, java-gradle, rust]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SAMPLE: ${{ github.workspace }}/sample
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - if: startsWith(matrix.example, 'java')
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - if: matrix.example == 'java-gradle'
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - if: matrix.example == 'go'
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+      - if: matrix.example == 'go'
+        run: go install github.com/go-gremlins/gremlins/cmd/gremlins@v0.10.2
+      - if: matrix.example == 'python'
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - if: matrix.example == 'python'
+        run: pip install mutmut==3.10.0 pytest==9.2.0
+      - if: matrix.example == 'typescript'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - if: matrix.example == 'rust'
+        uses: taiki-e/install-action@fa9a24974447b01f323a039fb99616ba813a2037 # v2.91.10
+        with:
+          tool: cargo-mutants@27.1.0
+
+      - name: Make a sample change with a weak test
+        run: scripts/sample.sh "$EXAMPLE" "$SAMPLE"
+        env:
+          EXAMPLE: ${{ matrix.example }}
+
+      - name: Report only
+        id: weak
+        uses: ./
+        with:
+          working-directory: sample
+          base: main~1
+          fail-on-escaped: "false"
+          comment: "true" # does nothing on a push, and must not fail
+      - name: It found what the weak test misses
+        run: |
+          [[ "$ESCAPED" -gt 0 && "$CODE" == 0 && -s "$REPORT" ]]
+          grep -q "Test to add" "$REPORT"
+        env:
+          ESCAPED: ${{ steps.weak.outputs.escaped }}
+          CODE: ${{ steps.weak.outputs.exit-code }}
+          REPORT: ${{ steps.weak.outputs.report }}
+
+      - name: Fail on escaped mutants
+        id: strict
+        continue-on-error: true
+        uses: ./
+        with:
+          working-directory: sample
+          base: main~1
+      - name: It failed for the right reason
+        run: '[[ "$OUTCOME" == failure && "$CODE" == 2 ]]'
+        env:
+          OUTCOME: ${{ steps.strict.outcome }}
+          CODE: ${{ steps.strict.outputs.exit-code }}
+
+      - name: Replace the weak test with a real one
+        run: cp -R "examples/$EXAMPLE/agent-fix/." "$SAMPLE/"
+        env:
+          EXAMPLE: ${{ matrix.example }}
+      - name: Now it passes
+        id: fixed
+        uses: ./
+        with:
+          working-directory: sample
+          base: main~1
+      - run: '[[ "$ESCAPED" == 0 ]]'
+        env:
+          ESCAPED: ${{ steps.fixed.outputs.escaped }}

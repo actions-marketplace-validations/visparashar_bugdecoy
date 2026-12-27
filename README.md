@@ -163,9 +163,11 @@ jobs:
           fail-on-escaped: "true"
 ```
 
-The report is written to the job summary. See
-[examples/github-workflow.yml](examples/github-workflow.yml) for a version
-that also posts it as a pull request comment and sets up each language.
+The report is written to the job summary. With `comment: "true"` and the
+permission `pull-requests: write` it is also kept on the pull request, as one
+comment that later runs update. [docs/action.md](docs/action.md) has every input
+and output, and [examples/github-workflow.yml](examples/github-workflow.yml) sets
+up each language.
 
 ## Supported languages
 

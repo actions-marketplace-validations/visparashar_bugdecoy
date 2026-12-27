@@ -8,6 +8,15 @@ A version heading such as `## v0.2.0` releases that version when it reaches
 `main`, with the text under it as the release notes. Fixes go out as patch
 versions before that; the releases page shows the commits in each one.
 
+## v0.2.0
+
+- The GitHub Action can keep the report on the pull request as one comment, which
+  later runs update: `comment: "true"`.
+- The Action says how many mutants escaped (`escaped`) and the exit code
+  (`exit-code`), for steps that come after it.
+- The Action is named "Bugdecoy mutation testing", ready for GitHub Marketplace,
+  and is described in `docs/action.md`.
+
 ## v0.1.0
 
 The first release.

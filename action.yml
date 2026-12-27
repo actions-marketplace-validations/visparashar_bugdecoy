@@ -1,7 +1,6 @@
-name: Mutation check on changed lines
-description: >-
-  Runs mutation testing on only the lines a pull request changed and reports
-  the mutants the tests missed, in a form a coding agent can act on.
+name: Bugdecoy mutation testing
+# GitHub Marketplace shows at most 125 characters.
+description: Plants small bugs in the lines a pull request changed and reports the ones your tests miss.
 branding:
   icon: check-circle
   color: green
@@ -23,11 +22,27 @@ inputs:
     description: Fail the step when any mutant on the changed lines escaped the tests.
     required: false
     default: "true"
+  comment:
+    description: >-
+      Put the report on the pull request as a comment, and update it on later
+      runs. The job needs the permission "pull-requests: write".
+    required: false
+    default: "false"
+  github-token:
+    description: Token for the comment. Defaults to the job's own.
+    required: false
+    default: ${{ github.token }}
 
 outputs:
   report:
     description: Path of the Markdown report.
     value: ${{ steps.check.outputs.report }}
+  escaped:
+    description: How many mutants on the changed lines escaped the tests. Empty when the check itself failed.
+    value: ${{ steps.check.outputs.escaped }}
+  exit-code:
+    description: 0 done, 1 error, 2 mutants escaped and fail-on-escaped is on, 3 the result is incomplete.
+    value: ${{ steps.check.outputs.exit-code }}
 
 runs:
   using: composite
@@ -58,10 +73,28 @@ runs:
         if [[ -n "$ENGINES" ]]; then args+=(--engines "$ENGINES"); fi
         if [[ "$FAIL_ON_ESCAPED" == "true" ]]; then args+=(--fail-on-escaped); fi
         report="$RUNNER_TEMP/mutation-report.md"
+        rm -f .bugdecoy/report.json # never read an older result
         set +e
         "$RUNNER_TEMP/bugdecoy" "${args[@]}" > "$report"
         code=$?
         set -e
         cat "$report" >> "$GITHUB_STEP_SUMMARY"
-        echo "report=$report" >> "$GITHUB_OUTPUT"
+        {
+          echo "report=$report"
+          echo "exit-code=$code"
+          if [[ -f .bugdecoy/report.json ]]; then
+            echo "escaped=$(jq '.summary.survived + .summary.noCoverage' .bugdecoy/report.json)"
+          fi
+        } >> "$GITHUB_OUTPUT"
         exit "$code"
+
+    - name: Comment on the pull request
+      if: always() && inputs.comment == 'true' && steps.check.outputs.report != ''
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        REPORT: ${{ steps.check.outputs.report }}
+        ESCAPED: ${{ steps.check.outputs.escaped }}
+        CODE: ${{ steps.check.outputs.exit-code }}
+        WHERE: ${{ inputs.working-directory }}
+      run: '"$GITHUB_ACTION_PATH/scripts/comment.sh"'

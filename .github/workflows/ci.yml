@@ -72,6 +72,7 @@ jobs:
         with:
           persist-credentials: false
       - run: scripts/check-docs.py
+      - run: scripts/check-action.py
       - run: python3 scripts/demo_svg.py | diff docs/demo.svg -
 
   # Runs every example end to end with the real mutation tool: a weak
