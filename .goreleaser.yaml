@@ -11,6 +11,7 @@ builds:
       - CGO_ENABLED=0
     flags:
       - -trimpath
+    mod_timestamp: "{{ .CommitTimestamp }}" # the same commit builds the same files
     ldflags:
       - -s -w -X {{ .ModulePath }}/internal/meta.Version={{ .Version }}
     goos: [linux, darwin, windows]
@@ -22,6 +23,11 @@ archives:
     format_overrides:
       - goos: windows
         formats: [zip]
+
+# What is inside each archive, in SPDX format (made with Syft).
+sboms:
+  - artifacts: archive
+    documents: ["{{ .ArtifactName }}.sbom.json"]
 
 checksum:
   name_template: checksums.txt

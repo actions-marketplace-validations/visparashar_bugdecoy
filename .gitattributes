@@ -1,0 +1,7 @@
+# The same line endings everywhere; recorded reports are compared byte by byte.
+* text=auto eol=lf
+
+# Left out of GitHub's language statistics.
+examples/** linguist-documentation
+**/testdata/** linguist-generated
+docs/demo.svg linguist-generated

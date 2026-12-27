@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>bugdecoy: would your tests catch a bug?</title>
+<meta name="description" content="bugdecoy plants small bugs in the lines a change touched, shows which ones the tests miss, hands them to a coding agent as tasks, and checks again. Java, Kotlin, Go, Python, JavaScript, TypeScript and Rust.">
+<meta property="og:title" content="bugdecoy: would your tests catch a bug?">
+<meta property="og:description" content="Mutation testing on only the lines a change touched, as a task list for a coding agent, with a re-check that proves the new tests work.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='9' r='7' fill='%23171410'/%3E%3Cellipse cx='20' cy='23' rx='15' ry='15' fill='%23d92b1c'/%3E%3Cpath d='M20 8v30' stroke='%23171410' stroke-width='2.5'/%3E%3Ccircle cx='12' cy='20' r='3.4' fill='%23171410'/%3E%3Ccircle cx='28' cy='20' r='3.4' fill='%23171410'/%3E%3Ccircle cx='14' cy='30' r='2.8' fill='%23171410'/%3E%3Ccircle cx='26' cy='30' r='2.8' fill='%23171410'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light dark;--sun:#ffc72b;--coal:#171410;--red:#d92b1c;
+--bg:light-dark(#fff,#171410);--ink:light-dark(#171410,#f7f1e3);--soft:light-dark(#fff3cc,#2a2416);--line:light-dark(#d9d2c1,#4a4230);--mute:light-dark(#5c5443,#c0b69d);--hot:light-dark(#b71f12,#ff8a75);--good:light-dark(#1b5e3a,#8ed6ac)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Avenir Next",Avenir,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(36px,6vw,84px);padding-inline:max(5vw,18px)}
+.in{max-width:1180px;margin:auto}
+h1{font-size:clamp(38px,6.4vw,68px);line-height:1.02;letter-spacing:-.025em;font-weight:800;margin:0 0 18px;text-wrap:balance}
+h2{font-size:clamp(28px,3.8vw,42px);line-height:1.08;letter-spacing:-.02em;font-weight:800;margin:0 0 14px;text-wrap:balance}
+h3{font-size:19px;line-height:1.25;margin:0 0 6px}
+p{margin:0 0 14px;max-width:66ch}
+a{color:inherit;text-underline-offset:3px}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88em}
+code{overflow-wrap:anywhere}
+pre{overflow-x:auto;margin:0 0 16px;padding:14px 16px;background:var(--coal);color:#f7f1e3;border-radius:6px;line-height:1.6;font-size:14px;tab-size:4}
+pre code{font-size:inherit;overflow-wrap:normal}
+.cmd{white-space:pre-wrap;overflow-wrap:anywhere}
+pre b{color:var(--sun);font-weight:600}pre i{color:#b9ad92;font-style:normal}
+:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+.two{display:grid;gap:clamp(24px,4vw,56px)}
+@media(min-width:860px){.two{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+header{background:var(--sun);color:var(--coal)}
+.bar{display:flex;flex-wrap:wrap;gap:4px 22px;align-items:center;padding-block:14px;font-weight:600;font-size:16px}
+.bar b{font-size:21px;letter-spacing:-.02em;margin-inline-end:auto}
+.bar a{text-decoration:none;padding-block:9px}.bar a:hover{text-decoration:underline}
+.hero{display:grid;gap:30px;align-items:center;padding-block:clamp(18px,3vw,44px) clamp(36px,5vw,76px);position:relative}
+@media(min-width:940px){.hero{grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:52px}}
+.hero p{font-size:19px;line-height:1.45;max-width:38ch}
+.hero pre{display:inline-block;max-width:100%;margin:6px 0 0}
+.perch{position:relative;margin-top:62px}
+.giant{position:absolute;width:clamp(130px,17vw,190px);right:22px;bottom:calc(100% - 26px);transform:rotate(14deg)}
+.board{position:relative;background:#fff;color:var(--coal);border-radius:10px;box-shadow:10px 12px 0 rgb(23 20 16/.9);border:2px solid var(--coal);overflow:hidden}
+.board fieldset{border:0;margin:0;padding:0;display:contents}
+.board legend{position:absolute;clip-path:inset(50%)}
+.tabs{display:grid;grid-template-columns:1fr 1fr;border-bottom:2px solid var(--coal)}
+.tabs label{padding:12px 14px;font-weight:700;cursor:pointer;min-height:48px;display:flex;align-items:center;gap:10px;line-height:1.2}
+.tabs label+label{border-inline-start:2px solid var(--coal)}
+.tabs input{appearance:none;width:18px;height:18px;border:2px solid currentColor;border-radius:50%;margin:0;flex:none}
+.tabs input:checked{background:currentColor;box-shadow:inset 0 0 0 3px var(--coal)}
+.tabs label:has(:checked){background:var(--coal);color:var(--sun)}
+.board pre{display:block;border-radius:0;margin:0;background:#fff3cc;color:var(--coal);font-size:13px;padding:12px 14px;border-bottom:2px solid var(--coal)}
+.board ol{list-style:none;margin:0;padding:0}
+.board li{display:grid;grid-template-columns:minmax(0,1fr) 92px;align-items:center;gap:8px;padding:7px 14px;border-bottom:1px solid #e4dcc8;min-height:62px}
+.board li code{display:block;font-size:14px;line-height:1.45}
+.board del{color:#6b6250;text-decoration-thickness:1px}
+.board ins{text-decoration:none;font-weight:700;color:#b71f12}
+.board .sum{padding:12px 14px;font-weight:700;margin:0;max-width:none;font-size:17px;background:#fff}
+.spot{display:flex;flex-direction:column;align-items:center;font-size:13px;font-weight:700;line-height:1.2}
+.spot svg{width:48px;height:41px}
+.jar,.no{display:none}
+.yes{color:#1b5e3a}.no{color:#b71f12}
+.board:has(#weak:checked) .miss .no,.board:has(#real:checked) .miss .yes{display:block}
+.board:has(#weak:checked) .miss .yes{display:none}
+.board:has(#real:checked) .jar,.hit .jar{display:block}
+.board:has(#weak:checked) .r,.board:has(#real:checked) .w{display:none}
+
+.steps{display:grid;gap:26px;margin:28px 0 0;padding:0;list-style:none}
+@media(min-width:860px){.steps{grid-template-columns:repeat(3,minmax(0,1fr));gap:0}.steps li+li{border-inline-start:2px solid var(--ink);padding-inline-start:26px}.steps li{padding-inline-end:26px}}
+.steps h3 code{font-size:24px;font-weight:700;letter-spacing:-.02em}
+.sun{background:var(--sun);color:var(--coal)}.sun pre{background:var(--coal)}
+.soft{background:var(--soft)}
+.coal{background:var(--coal);color:#f7f1e3}.coal pre{background:#2a2416}.coal h2{color:var(--sun)}
+table{border-collapse:collapse;width:100%;font-size:16px}
+th,td{text-align:start;vertical-align:top;padding:11px 14px 11px 0;border-top:1px solid var(--line)}
+thead th{border-top:0;font-size:14px;color:var(--mute);font-weight:600;padding-bottom:6px}
+tbody th{font-weight:700}
+dl{margin:0}dl div{display:grid;grid-template-columns:54px minmax(0,1fr);padding-block:10px;border-top:1px solid var(--line)}
+dt{font-weight:800;font-size:24px;line-height:1.2}dd{margin:0}
+.runs{list-style:none;margin:26px 0 20px;padding:0}
+.runs li{display:grid;grid-template-columns:minmax(0,1fr) 82px;gap:4px 16px;padding-block:12px;border-top:1px solid var(--line);align-items:baseline}
+@media(min-width:760px){.runs li{grid-template-columns:210px minmax(0,1fr) 90px}}
+.runs span:last-child{text-align:end;font-variant-numeric:tabular-nums}
+.runs em{font-style:normal;font-weight:700;color:var(--hot)}.runs strong{color:var(--good)}
+@media(max-width:759px){.runs .what{grid-column:1/-1;grid-row:2}}
+.plain{margin:0;padding-inline-start:20px}.plain li{margin-bottom:9px;max-width:66ch}
+footer{display:flex;flex-wrap:wrap;gap:4px 24px;border-top:1px solid #4a4230;margin-top:36px;padding-top:16px}
+footer a{padding-block:9px}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:block;border-top:1px solid var(--line);padding-block:10px}.stack th,.stack td{display:block;border:0;padding:2px 0}.stack th{font-size:18px}.stack td::before{content:attr(data-l) ": ";color:var(--mute)}.bar{font-size:15px;gap:0 18px}.bar b{flex-basis:100%}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<linearGradient id="shell" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4563c"/><stop offset="1" stop-color="#c31f12"/></linearGradient>
+<clipPath id="body"><ellipse cx="50" cy="56" rx="35" ry="36"/></clipPath>
+<symbol id="bug" viewBox="0 0 100 100">
+<g stroke="#171410" stroke-width="5" stroke-linecap="round" fill="none"><path d="M22 38 8 28M16 58H2M22 78 9 90M78 38l14-10M84 58h14M78 78l13 12"/><path d="M41 14C38 6 33 3 28 3M59 14c3-8 8-11 13-11" stroke-width="3.4"/></g>
+<path d="M30 28a20 17 0 0 1 40 0z" fill="#171410"/><circle cx="40" cy="20" r="3.6" fill="#fff"/><circle cx="60" cy="20" r="3.6" fill="#fff"/>
+<ellipse cx="50" cy="56" rx="35" ry="36" fill="url(#shell)"/>
+<g clip-path="url(#body)"><path d="M60 18c34 14 34 70-6 78h40V18z" fill="#8f1409" opacity=".42"/><path d="M50 20v74" stroke="#171410" stroke-width="4"/>
+<g fill="#171410"><circle cx="33" cy="42" r="7"/><circle cx="67" cy="42" r="7"/><circle cx="28" cy="63" r="6"/><circle cx="72" cy="63" r="6"/><circle cx="40" cy="79" r="5.4"/><circle cx="60" cy="79" r="5.4"/></g>
+<path d="M25 40c4-9 10-13 17-15" stroke="#ffd9cf" stroke-width="4" stroke-linecap="round" fill="none" opacity=".9"/></g>
+</symbol>
+<symbol id="jar" viewBox="0 0 116 100"><path d="M14 90V44a44 40 0 0 1 88 0v46z" fill="#bfe3ee" opacity=".5"/><path d="M14 90V44a44 40 0 0 1 88 0v46" fill="none" stroke="#171410" stroke-width="4"/><path d="M26 74V46c0-14 8-22 18-26" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M5 92h106" stroke="#171410" stroke-width="7" stroke-linecap="round"/></symbol>
+</defs></svg>
+
+<header>
+<div class="band" style="padding-block:0;position:relative"><div class="in">
+<nav class="bar" aria-label="Page"><b>bugdecoy</b><a href="#start">Install</a><a href="#agents">Agents</a><a href="#ci">CI</a><a href="#languages">Languages</a><a href="#results">Results</a><a href="#security">Security</a><a href="https://github.com/visparashar/bugdecoy">GitHub</a></nav>
+<div class="hero">
+<div>
+<h1>Would your tests catch a bug?</h1>
+<p>Coverage only says the code ran. bugdecoy plants small bugs in the lines you changed and shows which ones your tests miss.</p>
+<p>It hands those to your coding agent as tasks. Once the agent has added tests, it plants the same bugs again to see if they get caught.</p>
+<pre class="cmd"><code>go install github.com/visparashar/bugdecoy/cmd/bugdecoy@latest</code></pre>
+</div>
+<div class="perch"><svg class="giant" viewBox="0 0 100 100" aria-hidden="true"><use href="#bug"/></svg>
+<form class="board" aria-label="Five planted bugs, tried against a weak test and a real one">
+<fieldset><legend>Choose a test</legend>
+<div class="tabs"><label for="weak"><input type="radio" name="t" id="weak" checked>The weak test</label><label for="real"><input type="radio" name="t" id="real">The real test</label></div>
+<pre class="w"><code>assertTrue(calc.total(12, 5.0) > 0);
+<i style="color:#5c5443">// passes, and every line is covered</i></code></pre>
+<pre class="r"><code>assertEquals(45.0, calc.total( 9, 5.0));
+assertEquals(45.0, calc.total(10, 5.0));
+assertEquals(49.5, calc.total(11, 5.0));</code></pre>
+<ol>
+<li class="miss"><code><del>quantity * unitPrice</del><br>quantity <ins>/</ins> unitPrice</code><span class="spot"><svg viewBox="0 0 116 100" aria-hidden="true"><use href="#bug" x="27" y="26" width="62" height="62"/><use class="jar" href="#jar" width="116" height="100"/></svg><span class="no">escaped</span><span class="yes">caught</span></span></li>
+<li class="miss"><code><del>quantity >= 10</del><br>quantity <ins>&gt;</ins> 10</code><span class="spot"><svg viewBox="0 0 116 100" aria-hidden="true"><use href="#bug" x="27" y="26" width="62" height="62"/><use class="jar" href="#jar" width="116" height="100"/></svg><span class="no">escaped</span><span class="yes">caught</span></span></li>
+<li class="miss"><code><del>quantity >= 10</del><br>quantity <ins>&lt;</ins> 10</code><span class="spot"><svg viewBox="0 0 116 100" aria-hidden="true"><use href="#bug" x="27" y="26" width="62" height="62"/><use class="jar" href="#jar" width="116" height="100"/></svg><span class="no">escaped</span><span class="yes">caught</span></span></li>
+<li class="miss"><code><del>amount * 0.9</del><br>amount <ins>/</ins> 0.9</code><span class="spot"><svg viewBox="0 0 116 100" aria-hidden="true"><use href="#bug" x="27" y="26" width="62" height="62"/><use class="jar" href="#jar" width="116" height="100"/></svg><span class="no">escaped</span><span class="yes">caught</span></span></li>
+<li class="hit"><code><del>return amount</del><br>return <ins>0</ins></code><span class="spot"><svg viewBox="0 0 116 100" aria-hidden="true"><use href="#bug" x="27" y="26" width="62" height="62"/><use class="jar" href="#jar" width="116" height="100"/></svg><span class="yes">caught</span></span></li>
+</ol>
+<p class="sum w">4 of 5 planted bugs escaped.</p><p class="sum r">All 5 are caught.</p>
+</fieldset>
+</form></div>
+</div></div></div>
+</header>
+
+<main>
+<section class="band" id="how"><div class="in">
+<h2>Run it, hand over the list, check again</h2>
+<p>This is mutation testing: each planted bug is a <em>mutant</em>, and a mutant that every test passes on has <em>escaped</em>. On a whole project that takes hours. bugdecoy keeps to the lines your branch changed.</p>
+<ol class="steps">
+<li><h3><code>bugdecoy run</code></h3><p>Finds the lines that differ from your base branch, committed or not. Runs the established mutation engine for each language on them.</p></li>
+<li><h3><code>report.md</code></h3><p>One short task for each escaped mutant: the line, the change, why the tests missed it, and the kind of test that would catch it. Your agent, or you, can act on it.</p></li>
+<li><h3><code>bugdecoy verify</code></h3><p>Runs the same mutants again. A test either fails on a mutant or it doesn't, so nobody has to judge whether the new tests are good.</p></li>
+</ol>
+</div></section>
+
+<section class="band soft"><div class="in two">
+<div><h2>What your agent reads</h2>
+<p>This item comes from the example at the top of this page. It says which test ran the line and still passed, and what to test instead.</p>
+<p>The same report is available as JSON.</p></div>
+<pre><code><b>### PriceCalculator.java:17 (survived)</b>
+
+- <b>Code:</b> `if (quantity >= 10) {`
+- <b>Change:</b> changed conditional boundary
+- <b>Why the tests missed it:</b> 1 test ran this
+  line and still passed with the change in place:
+  `PriceCalculatorTest.totalIsPositive()`.
+- <b>Test to add:</b> Add a test at the exact boundary
+  of this comparison: for `x >= 10`, call it with
+  9, 10 and 11 and assert the result of each.</code></pre>
+</div></section>
+
+<section class="band" id="start"><div class="in two">
+<div><h2>Install</h2>
+<h3>With Go</h3>
+<pre class="cmd"><code>go install github.com/visparashar/bugdecoy/cmd/bugdecoy@latest</code></pre>
+<h3>Prebuilt, for Linux and macOS</h3>
+<pre class="cmd"><code>curl -fsSL https://raw.githubusercontent.com/visparashar/bugdecoy/main/install.sh | sh</code></pre>
+<p>Prebuilt binaries and the GitHub Action start with release v0.1.0. The installer checks each download against the release's checksums. Windows binaries are on the <a href="https://github.com/visparashar/bugdecoy/releases">releases page</a>, but Windows is untested.</p>
+<p>It is one file with nothing else to install, apart from the engine for your language. <code>bugdecoy engines</code> shows which ones it finds.</p></div>
+<div><h2>Use</h2>
+<pre><code><b>bugdecoy run</b>              <i># compare with origin/main</i>
+<b>bugdecoy verify</b>           <i># same mutants, new tests</i>
+<b>bugdecoy changed</b>          <i># which lines, which engine</i>
+
+bugdecoy run --base HEAD  <i># only uncommitted changes</i>
+bugdecoy run --engines java,go
+bugdecoy run --format json</code></pre>
+<h3>Exit codes</h3>
+<dl>
+<div><dt>0</dt><dd>Done. Escaped mutants don't fail <code>run</code> unless you add <code>--fail-on-escaped</code>.</dd></div>
+<div><dt>1</dt><dd>Wrong usage, or bugdecoy itself failed.</dd></div>
+<div><dt>2</dt><dd>Mutants escaped, with that flag, or <code>verify</code> did not pass.</dd></div>
+<div><dt>3</dt><dd>An engine could not check everything. The result is incomplete, and says so.</dd></div>
+</dl></div>
+</div></section>
+
+<section class="band sun" id="agents"><div class="in two">
+<div><h2>With a coding agent</h2>
+<p>Put this in your <code>CLAUDE.md</code>, <code>AGENTS.md</code> or equivalent:</p>
+<pre class="cmd"><code>After changing code and its tests, run `bugdecoy run`. For every item in `.bugdecoy/report.md`, add or strengthen a test that fails on the described change. Do not change production code to make an item disappear and do not weaken existing tests. If no test can catch a change, add its key and the reason to `.bugdecoy-accepted` and tell me. Then run `bugdecoy verify` and repeat until it passes.</code></pre></div>
+<div><h2>Or as MCP tools</h2>
+<p>Any client of the Model Context Protocol can start <code>bugdecoy mcp</code>. It offers two tools, <code>mutation_check</code> and <code>mutation_verify</code>. In Claude Code:</p>
+<pre class="cmd"><code>claude mcp add bugdecoy -- bugdecoy mcp</code></pre>
+<h3>Deleting the code is no way out</h3>
+<p>If a mutant is gone because its code was edited or removed, <code>verify</code> fails: nothing shows that a test would have caught it. The few mutants no test can catch go in <code>.bugdecoy-accepted</code> with a reason, and get reviewed like code.</p></div>
+</div></section>
+
+<section class="band" id="ci"><div class="in two">
+<div><h2>On every pull request</h2>
+<p>The GitHub Action writes the report to the job summary and can fail the check when a mutant escapes.</p>
+<p>Use <code>pull_request</code>, not <code>pull_request_target</code>: the job runs the pull request's own code, which must not reach your secrets.</p>
+<p><a href="https://github.com/visparashar/bugdecoy/blob/main/examples/github-workflow.yml">A longer example</a> sets up each language and posts the report as a comment.</p></div>
+<pre><code><b>on:</b> pull_request
+<b>permissions:</b>
+  contents: read
+<b>jobs:</b>
+  mutation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: "21" }
+      - uses: <b>visparashar/bugdecoy@v0</b>
+        with:
+          fail-on-escaped: "true"</code></pre>
+</div></section>
+
+<section class="band soft" id="languages"><div class="in">
+<h2>Seven languages, five trusted engines</h2>
+<p>bugdecoy doesn't invent mutants. It drives the tool each language already trusts and never edits your build files. Several languages in one repository work together.</p>
+<table class="stack"><thead><tr><th>Language</th><th>Engine</th><th>Limited to</th><th>You need</th></tr></thead><tbody>
+<tr><th>Java, Kotlin</th><td data-l="Engine"><a href="https://pitest.org">PIT</a></td><td data-l="Limited to">changed methods in Java, changed classes in Kotlin</td><td data-l="You need">Maven or Gradle, nothing else</td></tr>
+<tr><th>Go</th><td data-l="Engine"><a href="https://github.com/go-gremlins/gremlins">Gremlins</a></td><td data-l="Limited to">changed lines</td><td data-l="You need"><code>gremlins</code> on your <code>PATH</code></td></tr>
+<tr><th>Python</th><td data-l="Engine"><a href="https://github.com/boxed/mutmut">mutmut</a> 3</td><td data-l="Limited to">changed functions</td><td data-l="You need"><code>mutmut</code> and <code>pytest</code></td></tr>
+<tr><th>JavaScript, TypeScript</th><td data-l="Engine"><a href="https://stryker-mutator.io">StrykerJS</a></td><td data-l="Limited to">changed lines</td><td data-l="You need"><code>@stryker-mutator/core</code> and your test runner's plugin</td></tr>
+<tr><th>Rust</th><td data-l="Engine"><a href="https://mutants.rs">cargo-mutants</a></td><td data-l="Limited to">changed lines</td><td data-l="You need"><code>cargo install cargo-mutants</code></td></tr>
+</tbody></table>
+</div></section>
+
+<section class="band" id="results"><div class="in">
+<h2>Tried on real commits, failures included</h2>
+<p>Eleven runs on commits of well-known open-source projects. These are some of them; <a href="https://github.com/visparashar/bugdecoy/blob/main/VALIDATION.md">VALIDATION.md</a> has all eleven, how to repeat them and what went wrong.</p>
+<ul class="runs">
+<li><b>Apache commons-lang</b><span class="what">15 mutants, <em>1 escaped</em>: a boundary in new code that five covering tests didn't notice</span><span>199 s</span></li>
+<li><b>more-itertools</b><span class="what">18 mutants, <em>1 escaped</em>: a real gap, closed with one new test</span><span>87 s</span></li>
+<li><b>defu</b><span class="what">19 mutants, <em>2 escaped</em>: one real gap, one that no test can catch</span><span>7 s</span></li>
+<li><b>Apache commons-text</b><span class="what">8 mutants, <strong>all caught</strong>, after leaving out a test that needs the internet</span><span>73 s</span></li>
+<li><b>semver</b><span class="what">8 mutants, <strong>all caught</strong></span><span>6 s</span></li>
+<li><b>Click</b><span class="what">No result: mutmut is built on Click, so it can't test it</span><span>40 s</span></li>
+</ul>
+<p>When an engine can't run, you get "No result" with the cause and the fix. You never get a 0% that really means nothing ran.</p>
+</div></section>
+
+<section class="band soft"><div class="in two">
+<div><h2>What it can't do</h2>
+<ul class="plain">
+<li>It needs tests that pass. If they fail before any bug is planted, there is nothing to measure.</li>
+<li>Deleted code and weaker tests can't show up as escaped mutants. bugdecoy warns when code was removed or a test file got shorter, but a test that got weaker at the same length gives no warning.</li>
+<li>Gremlins knows only a few kinds of change, so some Go changes produce no mutants. The report says when that happens.</li>
+<li>A small change in a large Kotlin class still pays for the whole class.</li>
+</ul></div>
+<div><h2>What sets it apart</h2>
+<ul class="plain">
+<li>Java and Kotlin with Maven and Gradle, with no change to your build files.</li>
+<li>Real, repeatable engines. The same code gives the same mutants, with no AI model making them up and no API bill.</li>
+<li>A re-check that knows a mutant again after its line has moved.</li>
+</ul>
+<p style="margin-top:16px">The README <a href="https://github.com/visparashar/bugdecoy#how-it-differs">compares it with similar tools</a>.</p></div>
+</div></section>
+
+<section class="band coal" id="security"><div class="in">
+<div class="two">
+<div><h2>Security</h2>
+<p>bugdecoy runs your project's own build and tests, with your permissions. Run it only on code you would test yourself.</p>
+<p>It has no telemetry, no network code and no third-party Go dependencies. The engines may download their own plugins.</p>
+<p>Found a problem? <a href="https://github.com/visparashar/bugdecoy/security/policy">Report it privately</a>, not in an issue.</p></div>
+<div><h2>Check a download</h2>
+<p>Each release comes with checksums, a list of contents for every archive, and a signed record of where it was built. The GitHub CLI checks that record:</p>
+<pre class="cmd"><code>gh attestation verify bugdecoy_linux_amd64.tar.gz --repo visparashar/bugdecoy</code></pre></div>
+</div>
+<div class="two" style="margin-top:clamp(28px,4vw,56px)">
+<div><h2>Help build it</h2>
+<p>The most useful report is a real project where bugdecoy breaks or misleads you. New languages, fixes and docs are welcome too.</p>
+<p><a href="https://github.com/visparashar/bugdecoy/blob/main/CONTRIBUTING.md">How to contribute</a> covers setup and what a change needs. <a href="https://github.com/visparashar/bugdecoy/blob/main/ARCHITECTURE.md">The architecture guide</a> shows how to add a language.</p></div>
+<div><h2>Get help</h2>
+<p>Ask a question, report a bug or suggest an idea in <a href="https://github.com/visparashar/bugdecoy/issues/new/choose">an issue</a>. The project is maintained in spare time, so an answer can take a few days.</p></div>
+</div>
+<footer><span style="padding-block:9px;margin-inline-end:auto">bugdecoy, by Vishal Parashar. Apache License 2.0.</span><a href="https://github.com/visparashar/bugdecoy">Source</a><a href="https://github.com/visparashar/bugdecoy/releases">Releases</a><a href="https://github.com/visparashar/bugdecoy/blob/main/CHANGELOG.md">Changelog</a><a href="https://github.com/visparashar/bugdecoy/blob/main/CODE_OF_CONDUCT.md">Code of conduct</a></footer>
+</div></section>
+</main>
+</body>
+</html>

@@ -4,7 +4,7 @@ BINARY  := bugdecoy
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 LDFLAGS := -s -w -X github.com/visparashar/bugdecoy/internal/meta.Version=$(VERSION)
 
-.PHONY: help build test cover lint fmt demo self-check clean
+.PHONY: help build test cover lint vuln docs fmt demo self-check clean
 
 help: ## Show this help
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -20,6 +20,12 @@ cover: ## Show test coverage per package
 
 lint: ## Run golangci-lint
 	golangci-lint run ./...
+
+vuln: ## Look for known vulnerabilities in Go and the modules used
+	go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+
+docs: ## Check the links inside the docs and the site
+	scripts/check-docs.py
 
 fmt: ## Format the code
 	gofmt -s -w .
