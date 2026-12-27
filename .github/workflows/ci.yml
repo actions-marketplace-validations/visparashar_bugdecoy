@@ -34,11 +34,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { os: ubuntu-latest, go: stable }
-          - { os: macos-latest, go: stable }
-          - { os: ubuntu-latest, go: "1.24" } # the oldest version go.mod allows
-    runs-on: ${{ matrix.os }}
+        go: [stable, "1.24"] # 1.24 is the oldest version go.mod allows
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -51,6 +48,20 @@ jobs:
       - run: go test -race -coverprofile=coverage.out ./...
       - name: Show the coverage in the summary
         run: echo "Coverage with $(go env GOVERSION) - $(go tool cover -func=coverage.out | awk 'END {print $NF}')" >> "$GITHUB_STEP_SUMMARY"
+
+  # On its own, because GitHub is at times short of macOS machines and gives up
+  # after 15 minutes; nothing else has to wait for that. Then re-run this job.
+  test-macos:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+      - run: go test -race ./...
 
   # Links between the docs and the site, and the README's animation.
   docs:
@@ -153,7 +164,7 @@ jobs:
   passed:
     name: All checks passed
     if: always()
-    needs: [lint, test, docs, examples, package, next-version]
+    needs: [lint, test, test-macos, docs, examples, package, next-version]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
@@ -165,7 +176,7 @@ jobs:
           for result in $RESULTS; do [[ "$result" == success ]] || exit 1; done
 
   release:
-    needs: [lint, test, docs, examples, package, next-version]
+    needs: [lint, test, test-macos, docs, examples, package, next-version]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.next-version.outputs.version != ''
     permissions:
       contents: write
