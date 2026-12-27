@@ -210,6 +210,36 @@ func TestVerifyClosesTheLoop(t *testing.T) {
 	}
 }
 
+func TestVerifyRequiresResultForPreviouslyUncheckedFiles(t *testing.T) {
+	root := repo(t)
+	ctx := context.Background()
+	e := &fakeEngine{results: func(engine.Request) ([]mutant.Mutant, error) {
+		return nil, &engine.Failure{Engine: "fake", Reason: "tool missing"}
+	}}
+	opts := options(root, e)
+	if _, err := loop.Run(ctx, opts); err != nil {
+		t.Fatal(err)
+	}
+	enginetest.WriteFile(t, filepath.Join(root, "calc.go"), []byte(base))
+	enginetest.WriteFile(t, filepath.Join(root, "other.go"), []byte("package calc\nvar Other = 1\n"))
+	e.results = func(engine.Request) ([]mutant.Mutant, error) { return nil, nil }
+	v, err := loop.Verify(ctx, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if v.Passed() || !v.Current.Failed() {
+		t.Fatalf("verification passed without checking calc.go: %+v", v.Current)
+	}
+	if runs := v.Current.Engines; len(runs) != 1 || strings.Join(runs[0].Files, " ") != "calc.go" {
+		t.Errorf("engine result should name calc.go as unchecked: %+v", runs)
+	}
+	enginetest.WriteFile(t, filepath.Join(root, "calc.go"), []byte(head))
+	v, err = loop.Verify(ctx, opts)
+	if err != nil || !v.Passed() {
+		t.Fatalf("verification after checking calc.go = %v, %v", v, err)
+	}
+}
+
 func TestLoadReportErrors(t *testing.T) {
 	dir := t.TempDir()
 	if _, err := loop.LoadReport(filepath.Join(dir, "none.json")); !errors.Is(err, os.ErrNotExist) {

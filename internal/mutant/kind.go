@@ -3,6 +3,7 @@ package mutant
 import (
 	"regexp"
 	"strings"
+	"unicode/utf8"
 )
 
 // Kind is a language-neutral family of mutation. It decides what kind of test
@@ -137,11 +138,14 @@ func isBool(s string) bool {
 
 // DiffCore returns the parts of a and b that differ once their common prefix
 // and suffix are removed. "x >= 10" and "x > 10" give ">=" and ">". The cut
-// never splits an operator, so "<=" against "<" stays whole.
+// keeps operators and UTF-8 characters intact.
 func DiffCore(a, b string) (string, string) {
 	p := 0
 	for p < len(a) && p < len(b) && a[p] == b[p] {
 		p++
+	}
+	for p > 0 && p < len(a) && !utf8.RuneStart(a[p]) {
+		p--
 	}
 	for p > 0 && (isOpChar(a, p) || isOpChar(b, p)) && isOpChar(a, p-1) {
 		p--
@@ -152,6 +156,9 @@ func DiffCore(a, b string) (string, string) {
 	s := 0
 	for s < len(a)-p && s < len(b)-p && a[len(a)-1-s] == b[len(b)-1-s] {
 		s++
+	}
+	for s > 0 && !utf8.RuneStart(a[len(a)-s]) {
+		s--
 	}
 	for s > 0 && (isOpChar(a, len(a)-s-1) || isOpChar(b, len(b)-s-1)) && isOpChar(a, len(a)-s) {
 		s--

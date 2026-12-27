@@ -79,11 +79,22 @@ diff --git "a/odd name.js" "b/odd name.js"
 }
 
 func TestParseUnifiedDiffRejectsMalformedHunk(t *testing.T) {
-	for _, h := range []string{"@@ -1 x @@", "@@ -1 +a,2 @@", "@@ -1 +3,b @@", "@@ -1", "@@ -1 2 @@", "@@ -1,z +2 @@"} {
+	for _, h := range []string{"@@ -1 x @@", "@@ -1 +a,2 @@", "@@ -1 +3,b @@", "@@ -1", "@@ -1 2 @@", "@@ -1,z +2 @@", "@@ -1 +2,-1 @@", "@@ -1 +0,1 @@"} {
 		_, err := diffscope.ParseUnifiedDiff(strings.NewReader("+++ b/a.go\n" + h + "\n"))
 		if err == nil {
 			t.Errorf("no error for %q", h)
 		}
+	}
+}
+
+func TestParseUnifiedDiffScopesAddedLinesWithContext(t *testing.T) {
+	diff := "--- a/a.go\n+++ b/a.go\n@@ -10,4 +10,5 @@\n first\n-old\n+new\n middle\n+extra\n last\n"
+	got, err := diffscope.ParseUnifiedDiff(strings.NewReader(diff))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if g := lines(got["a.go"]); !reflect.DeepEqual(g, []int{11, 13}) {
+		t.Errorf("lines = %v, want [11 13]", g)
 	}
 }
 
@@ -219,6 +230,26 @@ func TestPathsSurviveGitConfigAndOddNames(t *testing.T) {
 				t.Errorf("%q: patch lacks %q:\n%s", setting, want, patch)
 			}
 		}
+	}
+}
+
+func TestPatchUsesLiteralPaths(t *testing.T) {
+	root := enginetest.Repo(t,
+		map[string]string{"src/data[1].rs": "old\n", "src/data1.rs": "old\n"},
+		map[string]string{"src/data[1].rs": "new\n", "src/data1.rs": "other\n", "src/new[1].rs": "new\n", "src/new1.rs": "other\n"})
+	ctx := context.Background()
+	git := diffscope.ExecGit{}
+	scope, err := diffscope.Compute(ctx, git, root, "main")
+	if err != nil {
+		t.Fatal(err)
+	}
+	patch, err := scope.Patch(ctx, git, []string{"src/data[1].rs", "src/new[1].rs"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(patch, "+++ b/src/data[1].rs\n") || !strings.Contains(patch, "+++ b/src/new[1].rs\n") ||
+		strings.Contains(patch, "b/src/data1.rs") || strings.Contains(patch, "b/src/new1.rs") {
+		t.Errorf("patch should contain only the requested paths:\n%s", patch)
 	}
 }
 

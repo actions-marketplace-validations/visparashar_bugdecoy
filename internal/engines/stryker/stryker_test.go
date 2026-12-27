@@ -226,6 +226,22 @@ func TestParseEdgeLocations(t *testing.T) {
 	}
 }
 
+func TestParseUTF16Columns(t *testing.T) {
+	// The accented letter takes one UTF-16 code unit and the emoji takes two.
+	const data = `{"files":{"a.js":{"source":"const café = \"😀\"; a >= b;","mutants":[{
+		"mutatorName":"EqualityOperator","replacement":"a > b","status":"Survived",
+		"location":{"start":{"line":1,"column":20},"end":{"line":1,"column":26}}
+	}]}}}`
+	ms, err := stryker.Parse([]byte(data), ".")
+	if err != nil || len(ms) != 1 {
+		t.Fatalf("Parse = %v, %v", ms, err)
+	}
+	if m := ms[0]; m.Mutated != `const café = "😀"; a > b;` ||
+		m.Description != "EqualityOperator: `>=` became `>` in `a >= b`" || m.Kind != mutant.KindBoundary {
+		t.Errorf("mutant = %+v", m)
+	}
+}
+
 func TestRunnerArgsWithoutConfig(t *testing.T) {
 	exec := &enginetest.Exec{Paths: map[string]string{"npx": "n"}}
 	req := setup(t, exec, true)

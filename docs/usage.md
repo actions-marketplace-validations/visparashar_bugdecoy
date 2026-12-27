@@ -36,6 +36,11 @@ caught it. If the code was meant to change, `bugdecoy run` checks the new
 code and starts from there. Mutants of an engine left out with `--engines`
 count as not re-checked.
 
+If the baseline had an engine failure, `verify` also needs results for the
+files that failure left unchecked. If those files are out of scope because
+the changes were intentionally removed, use `bugdecoy run` to start a new
+baseline.
+
 ## Mutants no test can catch
 
 Some mutants do not change what the code does, so no test can catch them

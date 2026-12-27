@@ -85,6 +85,8 @@ func TestDiffCore(t *testing.T) {
 		{"same", "same", "", ""},
 		{"", "new", "", "new"},
 		{"total += n", "total -= n", "+=", "-="},
+		{`return "café"`, `return "cafê"`, "é", "ê"},
+		{`return "é"`, `return "ũ"`, "é", "ũ"},
 	}
 	for _, tt := range tests {
 		gotA, gotB := DiffCore(tt.a, tt.b)

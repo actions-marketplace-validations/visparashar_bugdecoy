@@ -198,13 +198,9 @@ func Parse(data []byte, pkg string) ([]mutant.Mutant, error) {
 		for _, m := range f.Mutants {
 			start, end := m.Location.Start, m.Location.End
 			original := lineAt(lines, start.Line)
-			snippet := extract(lines, start.Line, start.Column, end.Line, end.Column)
-			mutated := ""
-			if start.Line == end.Line && original != "" {
-				raw := lines[start.Line-1]
-				if a, b := start.Column-1, end.Column-1; a >= 0 && b <= len(raw) && a <= b {
-					mutated = strings.TrimSpace(raw[:a] + m.Replacement + raw[b:])
-				}
+			snippet, mutated := mutationText(lines, start.Line, start.Column, end.Line, end.Column, m.Replacement)
+			if original == "" {
+				mutated = "" // there is no source line to reconstruct
 			}
 			out = append(out, mutant.Mutant{
 				Engine:      "stryker",
@@ -255,8 +251,8 @@ func describe(mutator, snippet, replacement string) string {
 
 func oneLine(s string, max int) string {
 	s = strings.Join(strings.Fields(s), " ")
-	if len(s) > max {
-		s = s[:max-3] + "..."
+	if r := []rune(s); len(r) > max {
+		s = string(r[:max-3]) + "..."
 	}
 	return s
 }
@@ -268,31 +264,47 @@ func lineAt(lines []string, n int) string {
 	return strings.TrimSpace(lines[n-1])
 }
 
-// extract returns the source between two 1-based line/column positions.
-func extract(lines []string, sl, sc, el, ec int) string {
+// mutationText returns the original span and, for a single-line mutation,
+// the full line after applying the replacement.
+func mutationText(lines []string, sl, sc, el, ec int, replacement string) (string, string) {
 	if sl < 1 || el > len(lines) || sl > el {
-		return ""
+		return "", ""
+	}
+	first, last := lines[sl-1], lines[el-1]
+	a, startOK := utf16Offset(first, sc)
+	endOffset, endOK := utf16Offset(last, ec)
+	if !startOK || !endOK || sl == el && a > endOffset {
+		return "", ""
 	}
 	if sl == el {
-		l := lines[sl-1]
-		if sc-1 < 0 || ec-1 > len(l) || sc > ec {
-			return ""
-		}
-		return l[sc-1 : ec-1]
+		return first[a:endOffset], strings.TrimSpace(first[:a] + replacement + first[endOffset:])
 	}
 	var b strings.Builder
-	first := lines[sl-1]
-	if sc-1 <= len(first) {
-		b.WriteString(first[sc-1:])
-	}
+	b.WriteString(first[a:])
 	for i := sl; i < el-1; i++ {
-		b.WriteString("\n" + lines[i])
+		b.WriteByte('\n')
+		b.WriteString(lines[i])
 	}
-	last := lines[el-1]
-	if ec-1 <= len(last) {
-		b.WriteString("\n" + last[:ec-1])
+	b.WriteByte('\n')
+	b.WriteString(last[:endOffset])
+	return b.String(), ""
+}
+
+// utf16Offset converts a 1-based JavaScript column to a Go byte offset.
+func utf16Offset(line string, column int) (int, bool) {
+	for offset, r := range line {
+		if column == 1 {
+			return offset, true
+		}
+		if column < 1 {
+			return 0, false
+		}
+		column--
+		if r > '\uffff' {
+			column--
+		}
 	}
-	return b.String()
+	return len(line), column == 1
 }
 
 func names(ids []string, byID map[string]string) []string {

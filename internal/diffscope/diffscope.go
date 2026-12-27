@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -102,7 +103,9 @@ type ExecGit struct{}
 // Run executes git in dir and returns its standard output. Paths are printed
 // as they are: git would otherwise write "\303\251" for an "é" in a name.
 func (ExecGit) Run(ctx context.Context, dir string, args ...string) (string, error) {
-	cmd := exec.CommandContext(ctx, "git", append([]string{"-c", "core.quotePath=false"}, args...)...)
+	cmd := exec.CommandContext(ctx, "git", append([]string{
+		"--literal-pathspecs", "-c", "core.quotePath=false", "-c", "diff.suppressBlankEmpty=false",
+	}, args...)...)
 	cmd.Dir = dir
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
@@ -130,7 +133,10 @@ func contains(list []string, s string) bool {
 // spelled out because diff.mnemonicPrefix and diff.noprefix in a user's git
 // config change them, and a path that is misread is a change nobody checks.
 func diffArgs(args ...string) []string {
-	return append([]string{"diff", "--no-color", "--no-ext-diff", "--src-prefix=a/", "--dst-prefix=b/"}, args...)
+	return append([]string{
+		"diff", "--no-color", "--no-ext-diff", "--no-textconv", "--src-prefix=a/", "--dst-prefix=b/",
+		"--output-indicator-new=+", "--output-indicator-old=-", "--output-indicator-context= ",
+	}, args...)
 }
 
 // untracked lists the files git does not know yet, limited to paths if any
@@ -228,6 +234,7 @@ func parseDiff(r io.Reader) (map[string]LineSet, map[string]Removal, error) {
 	files, removed := map[string]LineSet{}, map[string]Removal{}
 	var before, after string // the file's old and new path
 	var minus, plus int      // lines left in the current hunk, per side
+	var newLine int
 	pure := false
 	sc := bufio.NewScanner(r)
 	sc.Buffer(make([]byte, 1024*1024), 64*1024*1024)
@@ -247,37 +254,37 @@ func parseDiff(r io.Reader) (map[string]LineSet, map[string]Removal, error) {
 			}
 		case plus > 0 && strings.HasPrefix(line, "+"):
 			plus--
+			if after != "" {
+				if files[after] == nil {
+					files[after] = LineSet{}
+				}
+				files[after][newLine] = struct{}{}
+			}
+			newLine++
 			if before != "" && matters(line[1:]) {
 				c := removed[before]
 				c.Net--
 				removed[before] = c
 			}
-		case strings.HasPrefix(line, " "): // a line of context
+		case minus > 0 && plus > 0 && strings.HasPrefix(line, " "):
 			minus--
 			plus--
+			newLine++
+		case strings.HasPrefix(line, "diff --git "):
+			before, after = "", ""
 		case strings.HasPrefix(line, "--- "):
 			before = diffPath(strings.TrimPrefix(line, "--- "), "a/")
 		case strings.HasPrefix(line, "+++ "):
 			after = diffPath(strings.TrimPrefix(line, "+++ "), "b/")
 		case strings.HasPrefix(line, "@@ "):
-			var start int
 			var err error
 			if _, minus, err = parseHunk(line, 1, "-"); err != nil {
 				return nil, nil, err
 			}
-			if start, plus, err = parseHunk(line, 2, "+"); err != nil {
+			if newLine, plus, err = parseHunk(line, 2, "+"); err != nil {
 				return nil, nil, err
 			}
 			pure = plus == 0
-			if plus == 0 || after == "" {
-				continue
-			}
-			ls, ok := files[after]
-			if !ok {
-				ls = LineSet{}
-				files[after] = ls
-			}
-			ls.Add(start, start+plus-1)
 		}
 	}
 	return files, removed, sc.Err()
@@ -297,7 +304,6 @@ func matters(line string) bool {
 // diffPath turns "b/src/a.go", "\"b/odd name.go\"" or "/dev/null" into a
 // repository path, or "" for a side on which the file does not exist.
 func diffPath(raw, prefix string) string {
-	raw = strings.TrimSpace(raw)
 	if i := strings.IndexByte(raw, '\t'); i >= 0 {
 		raw = raw[:i]
 	}
@@ -328,6 +334,9 @@ func parseHunk(header string, field int, sign string) (start, count int, err err
 	}
 	if start, err = strconv.Atoi(first); err != nil {
 		return 0, 0, fmt.Errorf("malformed hunk header %q: %w", header, err)
+	}
+	if start < 0 || count < 0 || count > 0 && (start == 0 || start > math.MaxInt-(count-1)) {
+		return 0, 0, fmt.Errorf("malformed hunk header %q", header)
 	}
 	return start, count, nil
 }

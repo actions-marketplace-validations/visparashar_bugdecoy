@@ -11,6 +11,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -126,7 +127,7 @@ func Verify(ctx context.Context, opts Options) (*mutant.Verification, error) {
 	if err != nil {
 		return nil, err
 	}
-	current.Engines = append(current.Engines, leftOut(baseline, opts.Engines)...)
+	recordUnchecked(baseline, current, opts.Engines)
 	v := mutant.Compare(baseline, current)
 	if err := writeJSON(filepath.Join(opts.StateDir, VerifyJSON), v); err != nil {
 		return nil, err
@@ -137,10 +138,10 @@ func Verify(ctx context.Context, opts Options) (*mutant.Verification, error) {
 	return v, nil
 }
 
-// leftOut returns a failed run for each engine the baseline has open business
-// with (escaped mutants, or no result yet) that is not among engines.
-// Re-checking with fewer engines must not pass for the ones it did not ask.
-func leftOut(baseline *mutant.Report, engines []engine.Engine) []mutant.EngineRun {
+// recordUnchecked marks work left over from the baseline. Failed baselines
+// can have no mutants for unchecked files, so comparing keys alone is
+// insufficient when an engine or file drops out of scope.
+func recordUnchecked(baseline, current *mutant.Report, engines []engine.Engine) {
 	asked := map[string]bool{}
 	for _, e := range engines {
 		asked[e.Name()] = true
@@ -149,16 +150,47 @@ func leftOut(baseline *mutant.Report, engines []engine.Engine) []mutant.EngineRu
 	for _, m := range baseline.Escaped() {
 		open[m.Engine] = true
 	}
-	var out []mutant.EngineRun
+	runs := make(map[string]int, len(current.Engines))
+	for i, run := range current.Engines {
+		runs[run.Engine] = i
+	}
 	for _, run := range baseline.Engines {
-		if asked[run.Engine] || !open[run.Engine] && run.Status != mutant.EngineFailed {
+		if !asked[run.Engine] && (open[run.Engine] || run.Status == mutant.EngineFailed) {
+			current.Engines = append(current.Engines, mutant.EngineRun{Engine: run.Engine, Language: run.Language, Files: run.Files, Status: mutant.EngineFailed,
+				Reason: "it was left out of this re-check, but the run it re-checks needs it",
+				Hint:   "run `" + meta.Name + " verify` without limiting the engines"})
 			continue
 		}
-		out = append(out, mutant.EngineRun{Engine: run.Engine, Language: run.Language, Files: run.Files, Status: mutant.EngineFailed,
-			Reason: "it was left out of this re-check, but the run it re-checks needs it",
-			Hint:   "run `" + meta.Name + " verify` without limiting the engines"})
+		if run.Status != mutant.EngineFailed {
+			continue
+		}
+		i, ran := runs[run.Engine]
+		checked := mutant.EngineRun{Engine: run.Engine, Language: run.Language}
+		if ran {
+			checked = current.Engines[i]
+			if checked.Status == mutant.EngineFailed {
+				continue
+			}
+		}
+		var missing []string
+		for _, file := range run.Files {
+			if !slices.Contains(checked.Files, file) {
+				missing = append(missing, file)
+			}
+		}
+		if ran && len(missing) == 0 {
+			continue
+		}
+		checked.Files = missing
+		checked.Status = mutant.EngineFailed
+		checked.Reason = "files left unchecked in the baseline are outside the re-check scope"
+		checked.Hint = "restore those changes before verifying, or run a new check to establish a new baseline"
+		if ran {
+			current.Engines[i] = checked
+		} else {
+			current.Engines = append(current.Engines, checked)
+		}
 	}
-	return out
 }
 
 // LoadReport reads a report.json or baseline.json.
