@@ -32,6 +32,17 @@ scripts/demo.sh go           # one example; KEEP=1 keeps the temporary repositor
 make self-check              # mutation-test this repository with itself
 ```
 
+## Open a pull request
+
+Create a branch in your fork and open a pull request into `main`. If you have
+write access, you can use a branch in this repository. Fill in the pull
+request template with what changed and how you tested it.
+
+GitHub requires a pull request, passing CI and security checks, and resolved
+review conversations before a change can merge. The maintainer reviews
+contributions and approves workflow runs from outside contributors after
+reviewing the changes that CI will execute.
+
 ## What a change needs
 
 - **Tests.** Every behaviour change comes with a test that fails without it.
@@ -119,10 +130,13 @@ are updated by hand.
 
 ## Reporting problems
 
-Please include the command, the tool's version (`bugdecoy version`), the
-engine's version, and `.bugdecoy/report.md` or the "Engine problems" part of
-it. If the problem is on a public repository, the commit and base you ran on
-help most.
+Use the [issue forms](https://github.com/visparashar/bugdecoy/issues/new/choose)
+for bugs, feature requests and questions. For a bug, include the command,
+the tool's version (`bugdecoy version`), the engine's version and relevant
+report excerpts. Remove credentials and private source code before posting.
+If the problem is on a public repository, include the commit and base you ran
+on. Follow the [security policy](SECURITY.md) to report vulnerabilities
+privately.
 
 ## Licence
 
