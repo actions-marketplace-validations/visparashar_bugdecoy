@@ -39,13 +39,18 @@ make self-check              # mutation-test this repository with itself
   (see below), not against a hand-written guess of its format.
 - **Green checks.** `make test` and `make lint` pass. CI also runs every demo
   on Linux and the unit tests on macOS.
+- **Safe workflows.** GitHub Actions are pinned to a full commit with the
+  version in a comment, and tokens get only the rights a job needs. The
+  Security workflow checks this with zizmor and actionlint, and the Go code
+  with `govulncheck` (`make vuln`).
 - **No regression in the self-check.** If you add code, run `make self-check`
   and add tests for any new escaped mutant that is not equivalent. Say in the
   pull request which escaped mutants you left and why.
 - **Honest output.** A result the tool cannot trust is an engine failure with
   a reason and a fix, never a score. Keep it that way.
-- **Docs.** Update the README and ARCHITECTURE.md when behaviour, flags or
-  supported setups change, and add a line to CHANGELOG.md.
+- **Docs.** Update the README, `docs/usage.md`, `site/index.html` and
+  ARCHITECTURE.md when behaviour, flags or supported setups change, and add a
+  line to CHANGELOG.md. `make docs` checks the links between them.
 
 Keep pull requests small and focused. Write commit messages that say what
 changed and why, in the imperative ("Scope mutmut runs to changed functions").
@@ -59,6 +64,7 @@ changed and why, in the imperative ("Scope mutmut runs to changed functions").
 | `internal/engine/enginetest` | A fake executor that records commands and writes recorded reports where the tool would, plus helpers for temporary git repositories. |
 | `internal/report/testdata/*.golden` | The exact Markdown the agent reads. Run `go test ./internal/report -update` after an intended wording change and review the diff. |
 | `docs/demo.svg` | The README animation, written by `python3 scripts/demo_svg.py > docs/demo.svg`. |
+| `site/index.html` | The website, one file with no scripts. Open it in a browser to see a change; the Site workflow publishes it from `main`. |
 | `examples/<language>/` | `base/`, `change/` (new code with a weak test) and `agent-fix/` (a real test). `scripts/demo.sh` runs them end to end. |
 
 ### Recording a new tool report
@@ -91,13 +97,20 @@ Releases happen by themselves. When every CI job has passed on `main`,
 Before the first version heading, nothing is released. The "next-version" job
 in a pull request's CI run says what merging it would release.
 
-The Release workflow then builds the binaries, tries the installer on them,
+The Release workflow then builds the binaries and tries the installer on them in
+a job that can only read. A second job signs a record of where they were built,
 pushes the tag, publishes the release and moves the major tag (`v0`) that the
-GitHub Action uses. If it fails, fix the cause or use **Re-run failed jobs**;
+GitHub Action uses. Last, the published release is installed on Linux and macOS
+to see that it works. If it fails, fix the cause or use **Re-run failed jobs**;
 it continues where it stopped.
 
 To release by hand, including pre-releases such as `v0.2.0-rc.1`, use
 **Actions > Release > Run workflow** on `main` and type the version.
+
+Actions are updated by Dependabot. The other tools the workflows install
+(Gremlins, mutmut, pytest, cargo-mutants, golangci-lint, GoReleaser, zizmor,
+actionlint and govulncheck) have their versions written in the workflows and
+are updated by hand.
 
 ## Reporting problems
 

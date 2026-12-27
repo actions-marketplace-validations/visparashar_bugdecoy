@@ -48,8 +48,9 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
 echo "Downloading $archive from $base"
-curl -fsSL "$base/$archive" -o "$tmp/$archive" || fail "download failed"
-curl -fsSL "$base/checksums.txt" -o "$tmp/checksums.txt" || fail "checksum download failed"
+fetch() { curl -fsSL --proto '=https,file' --proto-redir '=https' "$1" -o "$2"; }
+fetch "$base/$archive" "$tmp/$archive" || fail "download failed"
+fetch "$base/checksums.txt" "$tmp/checksums.txt" || fail "checksum download failed"
 
 expected="$(grep " $archive\$" "$tmp/checksums.txt" | cut -d' ' -f1)"
 [ -n "$expected" ] || fail "no checksum for $archive"

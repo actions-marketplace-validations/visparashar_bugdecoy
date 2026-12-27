@@ -1,0 +1,16 @@
+name: Question
+description: Ask how to use bugdecoy or how to read its report.
+labels: [question]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+      description: What you are trying to do, and what you have tried or read so far.
+    validations:
+      required: true
+  - type: input
+    id: context
+    attributes:
+      label: Language and build tool (optional)
+      placeholder: Java with Maven

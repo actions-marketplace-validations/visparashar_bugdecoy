@@ -48,5 +48,11 @@ First version.
 - GitHub Action, release configuration and a checksum-verified installer.
 - Releases that start by themselves when the checks pass on `main`, or by hand
   from the Actions tab.
-- CodeQL scanning, Dependabot, issue and pull request templates, security policy and code of
-  conduct.
+- Releases carry a signed record of where they were built, which
+  `gh attestation verify` checks, and a list of contents (SBOM) for each
+  archive. They are built with the newest Go.
+- CodeQL, `govulncheck`, dependency review, workflow checks and OpenSSF
+  Scorecard. Every GitHub Action is pinned to a commit.
+- A one-page website, and the full reference in `docs/usage.md`.
+- Dependabot, issue and pull request templates, security policy, governance
+  and code of conduct.

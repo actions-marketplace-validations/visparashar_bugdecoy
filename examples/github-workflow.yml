@@ -4,7 +4,7 @@
 name: Mutation check
 
 on:
-  pull_request:
+  pull_request:   # not pull_request_target: this job runs the pull request's code
 
 permissions:
   contents: read
@@ -14,24 +14,25 @@ jobs:
   mutation:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0   # the base branch must be in the clone
+          persist-credentials: false
 
       # Set up only the languages your repository uses.
-      - uses: actions/setup-java@v4          # Java/Kotlin: Maven or Gradle
+      - uses: actions/setup-java@v6          # Java/Kotlin: Maven or Gradle
         with:
           distribution: temurin
           java-version: "21"
-      - uses: actions/setup-go@v5            # Go
+      - uses: actions/setup-go@v7            # Go
         with:
           go-version: stable
       - run: go install github.com/go-gremlins/gremlins/cmd/gremlins@latest
-      - uses: actions/setup-python@v5        # Python
+      - uses: actions/setup-python@v7        # Python
         with:
           python-version: "3.13"
       - run: pip install mutmut pytest -r requirements.txt
-      - uses: actions/setup-node@v4          # JavaScript/TypeScript
+      - uses: actions/setup-node@v7          # JavaScript/TypeScript
         with:
           node-version: "22"
       - run: npm ci                          # must include @stryker-mutator/core
@@ -49,4 +50,6 @@ jobs:
       - if: always() && steps.mutation.outputs.report != '' && github.event.pull_request.head.repo.full_name == github.repository
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh pr comment ${{ github.event.pull_request.number }} --body-file "${{ steps.mutation.outputs.report }}"
+          PR: ${{ github.event.pull_request.number }}
+          REPORT: ${{ steps.mutation.outputs.report }}
+        run: gh pr comment "$PR" --body-file "$REPORT"

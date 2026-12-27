@@ -1,18 +1,54 @@
 # bugdecoy
 
 [![CI](https://github.com/visparashar/bugdecoy/actions/workflows/ci.yml/badge.svg)](https://github.com/visparashar/bugdecoy/actions/workflows/ci.yml)
+[![Security](https://github.com/visparashar/bugdecoy/actions/workflows/security.yml/badge.svg)](https://github.com/visparashar/bugdecoy/actions/workflows/security.yml)
+[![CodeQL](https://github.com/visparashar/bugdecoy/actions/workflows/codeql.yml/badge.svg)](https://github.com/visparashar/bugdecoy/actions/workflows/codeql.yml)
 [![Release](https://img.shields.io/github/v/release/visparashar/bugdecoy)](https://github.com/visparashar/bugdecoy/releases)
 [![Go Reference](https://pkg.go.dev/badge/github.com/visparashar/bugdecoy.svg)](https://pkg.go.dev/github.com/visparashar/bugdecoy)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
 
-**Coverage tells you your code ran. This tells you your tests would catch a bug.**
+**Coverage tells you your code ran. bugdecoy tells you whether your tests would
+catch a bug.**
 
-`bugdecoy` runs mutation testing on only the lines a change touched, hands the
-mutants your tests missed back to your coding agent as concrete tasks, and
-re-checks after the agent adds tests. Java, Kotlin, Go, Python, JavaScript,
-TypeScript and Rust, through each language's established mutation engine.
+It plants small bugs in the lines a change touched and shows which ones your
+tests miss. It hands those to your coding agent as tasks, and once the agent
+has added tests, it checks the same bugs again.
 
 ![bugdecoy finds four mutants the tests missed; after the coding agent adds a real test, verify passes](docs/demo.svg)
+
+Works with Java, Kotlin, Go, Python, JavaScript, TypeScript and Rust, through
+each language's established mutation engine. It is a single binary with no telemetry.
+
+[Quick start](#quick-start) · [With a coding agent](#with-a-coding-agent) ·
+[In CI](#in-ci) · [Languages](#supported-languages) ·
+[Full usage](docs/usage.md) · [Real-project results](VALIDATION.md) ·
+[Security](#security) · [Contributing](CONTRIBUTING.md)
+
+## Quick start
+
+```sh
+go install github.com/visparashar/bugdecoy/cmd/bugdecoy@latest
+```
+
+Then, in a repository with a change on a branch or not yet committed:
+
+```sh
+bugdecoy engines     # is your language's mutation engine installed?
+bugdecoy run         # which bugs would the tests miss on the changed lines?
+# add the tests that .bugdecoy/report.md asks for, then:
+bugdecoy verify      # do they catch those bugs now?
+```
+
+Without Go, on Linux or macOS:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/visparashar/bugdecoy/main/install.sh | sh
+```
+
+The script checks the download against the release's checksums. Prebuilt
+binaries and the GitHub Action start with release v0.1.0. Windows binaries are
+on the [releases page](https://github.com/visparashar/bugdecoy/releases), but
+Windows is untested.
 
 ## Why
 
@@ -26,24 +62,23 @@ void totalIsPositive() {
 }
 ```
 
-Line coverage is 100%. Yet if `quantity >= 10` became `quantity > 10`, or the
-discount `* 0.9` became `/ 0.9`, this test would still pass. Mutation testing
-makes exactly those small changes and runs your tests against each one. A
-change the tests do not notice is a bug they would not notice either.
+If `quantity >= 10` became `quantity > 10`, or the discount `* 0.9` became
+`/ 0.9`, this test would still pass. Mutation testing makes exactly those small
+changes and runs your tests against each one. A change that no test notices is
+a bug that no test would notice either.
 
-Mutation testing tools have existed for years, but run on a whole project
-they take hours and produce reports written for people. `bugdecoy` closes the
-loop for the way code is written now:
+Tools for this have existed for years, but on a whole project they take hours
+and write reports for people. bugdecoy fits the way code is written now:
 
-1. **Only the change.** It mutates the lines your branch changed (committed or
-   not), so a pull request takes seconds to minutes.
+1. **Only the change.** It mutates the lines your branch changed, committed or
+   not. Most runs on [real projects](VALIDATION.md) took under two minutes.
 2. **A task list, not a dashboard.** Each escaped mutant becomes a short item:
-   the line, the change, why the tests missed it, and the kind of test that
-   would catch it.
-3. **Proof, not opinion.** `bugdecoy verify` re-runs the same mutants after the
-   agent adds tests. A test either fails on a mutant or it does not.
+   the line, the change, why the tests missed it and the test that would catch
+   it.
+3. **Proof, not opinion.** `bugdecoy verify` runs the same mutants again. A test
+   either fails on a mutant or it does not.
 
-## What it looks like
+## What you get
 
 ```console
 $ bugdecoy run
@@ -58,7 +93,7 @@ Agent-ready report: .bugdecoy/report.md
 After adding tests, run: bugdecoy verify
 ```
 
-Each item in `.bugdecoy/report.md` reads like this:
+One item from `.bugdecoy/report.md`:
 
 ```markdown
 ### 2. `src/main/java/com/example/pricing/PriceCalculator.java:17` (survived)
@@ -78,116 +113,11 @@ Re-check passed: 4 of 4 escaped mutants are now caught
 Now caught: 4, still escaping: 0, newly escaping: 0, no longer present: 0
 ```
 
-The full output for every language is in [docs/demo-output](docs/demo-output).
-
-## Supported languages
-
-| Language | Engine | How the run is scoped | Setup your project needs |
-| --- | --- | --- | --- |
-| Java, Kotlin (Maven) | [PIT](https://pitest.org) | changed methods (Java) or classes (Kotlin), then changed lines | none: the JUnit 5 plugin is added on the command line |
-| Java, Kotlin (Gradle) | [PIT](https://pitest.org) via gradle-pitest-plugin | changed methods (Java) or classes (Kotlin), then changed lines | none: the plugin is applied by a temporary init script |
-| Go | [Gremlins](https://github.com/go-gremlins/gremlins) | changed lines (native `--diff`) | `gremlins` on `PATH` |
-| Python | [mutmut](https://github.com/boxed/mutmut) 3 | changed functions, then changed lines | `mutmut` and `pytest` installed; `[tool.mutmut]` if your code is not in `src/` or a top-level package |
-| JavaScript, TypeScript | [StrykerJS](https://stryker-mutator.io) | changed line ranges (native `--mutate file:a-b`) | `@stryker-mutator/core` and your runner plugin as dev dependencies |
-| Rust | [cargo-mutants](https://mutants.rs) | changed lines (native `--in-diff`) | `cargo install cargo-mutants` |
-
-Your build files are never edited. For Java, if PIT stops because classes
-compiled on another branch are still in the build output, bugdecoy runs
-the build once more from clean, which deletes `target/` (Maven) or `build/`
-(Gradle) as `mvn clean` or `gradle clean` would, and says so in its output
-and the report. Several languages in one repository work:
-every engine whose files changed runs, and their results are merged.
-
-## Install
-
-Any of these:
-
-```sh
-# Go toolchain
-go install github.com/visparashar/bugdecoy/cmd/bugdecoy@latest
-
-# Prebuilt binary (Linux, macOS), checksum-verified
-curl -fsSL https://raw.githubusercontent.com/visparashar/bugdecoy/main/install.sh | sh
-```
-
-Windows binaries are published on the releases page. The binary has no
-runtime dependencies; each language needs its own engine, as listed above.
-`bugdecoy engines` shows which engines it can find.
-
-## Use
-
-```sh
-bugdecoy run                  # compare with origin/main (or --base <ref>) and save a baseline
-bugdecoy verify               # re-run the same mutants and compare with the baseline
-bugdecoy changed              # show the changed lines and which engine owns each file
-bugdecoy run --format json    # machine-readable output; markdown prints the agent report
-bugdecoy run --engines java   # limit to some engines (java, go, python, js, rust)
-bugdecoy run --engine-arg pit=-Dthreads=4   # pass an option to one engine's tool
-```
-
-`run` defaults to comparing with `$GITHUB_BASE_REF` in GitHub Actions, then
-`origin/main`, `origin/master`, `main` or `master`. Use `--base HEAD` to check
-only uncommitted changes.
-
-`--engine-arg ENGINE=ARGUMENT` (repeatable) adds an argument to that
-engine's own command, for example
-`--engine-arg pit=-DexcludedTestClasses=com.example.FlakyTest` or
-`--engine-arg rust=--jobs=2`. `verify` reuses the arguments of the run it
-compares with.
-
-### Exit codes
-
-| Code | Meaning |
-| --- | --- |
-| 0 | Done. With `run`, escaped mutants do not fail unless `--fail-on-escaped` is set. |
-| 1 | Usage error or the tool itself failed. |
-| 2 | Mutants escaped (`run --fail-on-escaped`), or `verify` did not pass. |
-| 3 | An engine could not run, or could not check every changed file, so the result is incomplete. |
-
-### What `verify` counts as a pass
-
-Every mutant that escaped must now be caught by a test, and no new one may
-escape. A mutant that has merely disappeared, because its code was edited,
-reverted or deleted, fails the re-check: nothing shows that a test would have
-caught it. If the code was meant to change, `bugdecoy run` checks the new
-code and starts from there. Mutants of an engine left out with `--engines`
-count as not re-checked.
-
-### Mutants no test can catch
-
-Some mutants do not change what the code does, so no test can catch them
-(*equivalent mutants*). List them in `.bugdecoy-accepted` at the project
-root and commit it. Each line is the mutant's key from the report and the
-reason:
-
-```text
-# Reviewed like code: each line is an exception to the check.
-3f2a9c41d07e  the third clause already rules out Object.prototype
-```
-
-Accepted mutants no longer fail `run --fail-on-escaped` or `verify` and are left
-out of the score, but every report still lists them with their reasons. An agent
-may propose a line; review it in the pull request like any other change.
-
-### Warnings
-
-Mutants are made from code that exists, so some changes cannot show up as an
-escaped mutant. `run` and `verify` name them in a warning, without changing the
-exit code:
-
-- production code that was deleted, such as a removed check,
-- test files with fewer lines of code than before,
-- generated Go files, which are left out,
-- mutants on the changed lines that an engine chose to skip.
-
-### A score you can trust
-
-If an engine cannot run (it is not installed, the tests fail without any
-mutation, the build breaks), you get **"No result"** with the cause, the fix
-and the end of the log, and exit code 3. You never get a 0% that really means
-"nothing ran". The same goes for a changed file the engine skipped, such as
-Python code outside mutmut's `source_paths`: the report names it instead of
-letting it pass for clean.
+If an engine cannot run, you get "No result" with the cause and the fix, never
+a 0% that really means nothing ran. [docs/usage.md](docs/usage.md) explains the
+commands, exit codes, what `verify` counts as a pass and how to accept a
+mutant that no test can catch. The full output for every language is in
+[docs/demo-output](docs/demo-output).
 
 ## With a coding agent
 
@@ -216,15 +146,17 @@ Any MCP client can run `bugdecoy mcp` as a stdio server. It offers two tools:
 
 ```yaml
 # .github/workflows/mutation.yml
-on: pull_request
+on: pull_request              # not pull_request_target: this runs the pull request's code
+permissions:
+  contents: read
 jobs:
   mutation:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0          # the base branch must be available
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: "21" }
       - uses: visparashar/bugdecoy@v0
         with:
@@ -234,6 +166,24 @@ jobs:
 The report is written to the job summary. See
 [examples/github-workflow.yml](examples/github-workflow.yml) for a version
 that also posts it as a pull request comment and sets up each language.
+
+## Supported languages
+
+| Language | Engine | How the run is scoped | Setup your project needs |
+| --- | --- | --- | --- |
+| Java, Kotlin (Maven) | [PIT](https://pitest.org) | changed methods (Java) or classes (Kotlin), then changed lines | none: the JUnit 5 plugin is added on the command line |
+| Java, Kotlin (Gradle) | [PIT](https://pitest.org) via gradle-pitest-plugin | changed methods (Java) or classes (Kotlin), then changed lines | none: the plugin is applied by a temporary init script |
+| Go | [Gremlins](https://github.com/go-gremlins/gremlins) | changed lines (native `--diff`) | `gremlins` on `PATH` |
+| Python | [mutmut](https://github.com/boxed/mutmut) 3 | changed functions, then changed lines | `mutmut` and `pytest` installed; `[tool.mutmut]` if your code is not in `src/` or a top-level package |
+| JavaScript, TypeScript | [StrykerJS](https://stryker-mutator.io) | changed line ranges (native `--mutate file:a-b`) | `@stryker-mutator/core` and your runner plugin as dev dependencies |
+| Rust | [cargo-mutants](https://mutants.rs) | changed lines (native `--in-diff`) | `cargo install cargo-mutants` |
+
+Your build files are never edited. For Java, if PIT stops because classes
+compiled on another branch are still in the build output, bugdecoy runs
+the build once more from clean, which deletes `target/` (Maven) or `build/`
+(Gradle) as `mvn clean` or `gradle clean` would, and says so in its output
+and the report. Several languages in one repository work:
+every engine whose files changed runs, and their results are merged.
 
 ## How it differs
 
@@ -255,13 +205,6 @@ produce more realistic bugs, but the mutants vary between runs and each run
 costs API calls. `bugdecoy` uses deterministic engines, so the same code gives
 the same mutants, and `verify` can prove that a specific mutant is now killed.
 
-## Does it work on real projects?
-
-See [VALIDATION.md](VALIDATION.md): runs on real commits of well-known
-open-source projects in each language, with time taken, mutant counts, scores
-and every problem found. The tool also checks itself: [its own tests are
-mutation-tested by it](VALIDATION.md#the-tool-on-itself).
-
 ## Limitations
 
 - Mutation testing needs a green test suite. If tests fail without any
@@ -277,40 +220,37 @@ mutation-tested by it](VALIDATION.md#the-tool-on-itself).
   mutants at all, which the report says plainly.
 - An *equivalent mutant* changes the code without changing its behaviour, so
   no test can kill it. Engines avoid most of them; accept the rest
-  [with a reason](#mutants-no-test-can-catch).
-- Deleted code and shorter tests only give a [warning](#warnings), based on
+  [with a reason](docs/usage.md#mutants-no-test-can-catch).
+- Deleted code and shorter tests only give a [warning](docs/usage.md#warnings), based on
   counting lines. A test weakened without getting shorter gives none.
 - The GitHub Action installs the newest Go and leaves it on the `PATH` for the
   steps after it, because Gremlins needs a recent release.
 - Windows is untested. Cancelling a run there stops the engine but not the
   processes the engine started.
 
-## Development
+## Security
 
-```sh
-make test        # unit and integration tests
-make lint        # golangci-lint
-make demo        # every example end to end (needs the toolchains)
-make self-check  # mutation-test this tool with itself (needs gremlins)
-```
+bugdecoy runs your project's build and tests, so run it only on code you would
+test yourself. It has no telemetry, no network code and no third-party Go
+dependencies. Releases come with checksums, a list of contents and a signed
+record of where they were built. [SECURITY.md](SECURITY.md) has the details,
+shows how to check a download and says how to report a problem privately.
 
-See [ARCHITECTURE.md](ARCHITECTURE.md) for how the code is organised and how to
-add a language, and [CONTRIBUTING.md](CONTRIBUTING.md) for how to contribute.
+## Contributing
 
-## Roadmap
+The most useful report is a real project where bugdecoy breaks or misleads you.
+[CONTRIBUTING.md](CONTRIBUTING.md) says how to build, test and send a change, and
+[ARCHITECTURE.md](ARCHITECTURE.md) how the code is organised and how to add a
+language. The tool [tests its own tests](VALIDATION.md#the-tool-on-itself).
 
-- Run the test suite on Windows in CI; Windows binaries are built but untested.
+Next on the list, and votes are welcome as issues:
+
+- Run the test suite on Windows in CI.
 - Scope Kotlin runs by function, as Java and Python already are.
 - More engines, if people ask for them: Infection for PHP, Stryker.NET for C#.
 
-Ideas and votes are welcome as issues.
-
-## Community
-
-- [CONTRIBUTING.md](CONTRIBUTING.md): how to build, test and send a change.
-- [SUPPORT.md](SUPPORT.md): where to ask for help.
-- [SECURITY.md](SECURITY.md): how to report a security problem privately.
-- [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md): the Contributor Covenant 2.1.
+[SUPPORT.md](SUPPORT.md) says where to ask for help, [GOVERNANCE.md](GOVERNANCE.md)
+who decides, and everyone follows the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## License
 
