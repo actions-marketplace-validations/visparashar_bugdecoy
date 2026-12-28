@@ -22,6 +22,10 @@ on:
         description: "Version to release, for example v0.1.0"
         required: true
         type: string
+      npm_only:
+        description: "Publish only to npm using the latest stable GitHub release"
+        type: boolean
+        default: false
       commit:
         description: "Expected commit for automatic releases (leave empty for manual releases)"
         required: false
@@ -34,6 +38,7 @@ permissions:
 
 jobs:
   build:
+    if: ${{ !inputs.npm_only }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     outputs:
@@ -241,6 +246,9 @@ jobs:
 
   npm:
     needs: publish
+    if: >-
+      !cancelled() && (needs.publish.result == 'success' ||
+      (inputs.npm_only && github.ref == 'refs/heads/main'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -259,7 +267,15 @@ jobs:
       - name: Package and test the released binaries
         env:
           GH_TOKEN: ${{ github.token }}
+          NPM_ONLY: ${{ inputs.npm_only }}
         run: |
+          if [[ "$NPM_ONLY" == true ]]; then
+            latest=$(gh release view --json tagName --jq .tagName)
+            if [[ "$VERSION" != "$latest" || ! "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::For npm-only publishing, enter the latest stable release tag ($latest)."
+              exit 1
+            fi
+          fi
           gh release download "$VERSION" --dir dist
           (cd dist && sha256sum --check --strict checksums.txt)
           scripts/pack-npm.sh "$VERSION"
