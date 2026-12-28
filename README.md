@@ -26,6 +26,29 @@ each language's established mutation engine. It is a single binary with no telem
 
 ## Quick start
 
+### npm and npx
+
+With Node.js and npm, run [bugdecoy](https://www.npmjs.com/package/bugdecoy) without a global install. You still need
+your [language's mutation engine](#supported-languages).
+
+```sh
+npx bugdecoy engines
+npx bugdecoy run
+# Strengthen the tests, then check the same changes again.
+npx bugdecoy verify
+```
+
+To pin the CLI in your project, run `npm install --save-dev --save-exact bugdecoy`
+and commit the lockfile. Keep using `npx bugdecoy` in that project.
+For a global `bugdecoy` command, use `npm install -g bugdecoy`.
+
+The package includes the native binaries for macOS, Linux and Windows on
+x64 and arm64. It needs no Go toolchain or install scripts.
+
+### Go and prebuilt binaries
+
+With Go, install the CLI globally.
+
 ```sh
 go install github.com/visparashar/bugdecoy/cmd/bugdecoy@latest
 ```
@@ -138,6 +161,9 @@ Claude Code:
 ```sh
 claude mcp add bugdecoy -- bugdecoy mcp
 ```
+
+You can also register it without a global install
+with `claude mcp add bugdecoy -- npx -y bugdecoy mcp`.
 
 Any MCP client can run `bugdecoy mcp` as a stdio server. It offers two tools:
 `mutation_check` (with optional `base` and `engines`) and `mutation_verify`.

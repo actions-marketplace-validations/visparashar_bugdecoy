@@ -179,10 +179,26 @@ jobs:
   release:
     needs: [lint, test, test-macos, docs, examples, package, next-version]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.next-version.outputs.version != ''
+    # npm checks the initiating workflow, so release.yml must run directly.
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
     permissions:
-      contents: write
-      id-token: write
-      attestations: write
-    uses: ./.github/workflows/release.yml
-    with:
-      version: ${{ needs.next-version.outputs.version }}
+      actions: write
+    steps:
+      - name: Start the release for the tested commit and wait for it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.next-version.outputs.version }}
+        run: |
+          run_id=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/release.yml/dispatches" \
+            -f ref=main -f "inputs[version]=$VERSION" -f "inputs[commit]=$GITHUB_SHA" \
+            -H "X-GitHub-Api-Version: 2026-03-10" --jq .workflow_run_id)
+          echo "Release run $run_id"
+          while true; do
+            result=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id" --jq '.conclusion // "waiting"')
+            case "$result" in
+              success) exit 0 ;;
+              waiting) sleep 15 ;;
+              *) echo "Release ended with $result"; exit 1 ;;
+            esac
+          done

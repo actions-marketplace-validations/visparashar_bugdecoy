@@ -120,6 +120,12 @@ only the owner can do, on the release page. The Action workflow tests
 `action.yml` on a sample change in every language, and
 `scripts/check-action.py` checks it against what Marketplace asks for.
 
+The Release workflow also packs all six binaries into the `npm-package`
+artifact and tests it offline. To automate future releases, configure npm trusted
+publishing for `visparashar/bugdecoy` and `release.yml`, then set the GitHub
+Actions repository variable `NPM_PUBLISH` to `true`. Prereleases use the
+`next` tag.
+
 To release by hand, including pre-releases such as `v0.2.0-rc.1`, use
 **Actions > Release > Run workflow** on `main` and type the version.
 

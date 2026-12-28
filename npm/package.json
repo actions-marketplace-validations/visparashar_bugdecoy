@@ -1,0 +1,12 @@
+{
+  "name": "bugdecoy",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Find bugs your tests miss with mutation testing on changed lines",
+  "license": "Apache-2.0",
+  "repository": "github:visparashar/bugdecoy",
+  "bin": { "bugdecoy": "cli.cjs" },
+  "os": ["darwin", "linux", "win32"],
+  "cpu": ["x64", "arm64"],
+  "files": ["cli.cjs", "native"]
+}
