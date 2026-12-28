@@ -293,4 +293,4 @@ jobs:
           fi
           tag=latest
           if [[ "$VERSION" == *-* ]]; then tag=next; fi
-          npm publish dist/*.tgz --access public --tag "$tag"
+          npm publish "./dist/bugdecoy-${VERSION#v}.tgz" --access public --tag "$tag"
