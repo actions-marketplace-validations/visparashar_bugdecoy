@@ -28,6 +28,12 @@ code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-s
 code{overflow-wrap:anywhere}
 pre{overflow-x:auto;margin:0 0 16px;padding:14px 16px;background:var(--coal);color:#f7f1e3;border-radius:6px;line-height:1.6;font-size:14px;tab-size:4}
 pre code{font-size:inherit;overflow-wrap:normal}
+.install-choice{margin:0;padding:0;border:0;min-width:0}
+.install-choice .tabs{grid-template-columns:repeat(3,1fr);border:2px solid var(--coal)}
+.install-choice label{justify-content:center;padding:8px;gap:6px}
+.install-choice:has(#via-go:checked) pre:not(.go),
+.install-choice:has(#via-shell:checked) pre:not(.shell),
+.install-choice:has(#via-npm:checked) pre:not(.npm){display:none}
 .cmd{white-space:pre-wrap;overflow-wrap:anywhere}
 pre b{color:var(--sun);font-weight:600}pre i{color:#b9ad92;font-style:normal}
 :focus-visible{outline:3px solid var(--red);outline-offset:3px}
@@ -117,7 +123,17 @@ footer a{padding-block:9px}
 <h1>Would your tests catch a bug?</h1>
 <p>Coverage only says the code ran. bugdecoy plants small bugs in the lines you changed and shows which ones your tests miss.</p>
 <p>It hands those to your coding agent as tasks. Once the agent has added tests, it plants the same bugs again to see if they get caught.</p>
-<pre class="cmd"><code>go install github.com/visparashar/bugdecoy/cmd/bugdecoy@latest</code></pre>
+<fieldset class="install-choice">
+<legend>Choose an installation method</legend>
+<div class="tabs">
+<label><input type="radio" id="via-npm" name="install" checked>npm</label>
+<label><input type="radio" id="via-go" name="install">Go</label>
+<label><input type="radio" id="via-shell" name="install">Shell</label>
+</div>
+<pre class="cmd go"><code>go install github.com/visparashar/bugdecoy/cmd/bugdecoy@latest</code></pre>
+<pre class="cmd shell"><code>curl -fsSL https://raw.githubusercontent.com/visparashar/bugdecoy/main/install.sh | sh</code></pre>
+<pre class="cmd npm"><code>npx bugdecoy run</code></pre>
+</fieldset>
 </div>
 <div class="perch"><svg class="giant" viewBox="0 0 100 100" aria-hidden="true"><use href="#bug"/></svg>
 <form class="board" aria-label="Five planted bugs, tried against a weak test and a real one">
@@ -175,7 +191,12 @@ assertEquals(49.5, calc.total(11, 5.0));</code></pre>
 <h3>Prebuilt, for Linux and macOS</h3>
 <pre class="cmd"><code>curl -fsSL https://raw.githubusercontent.com/visparashar/bugdecoy/main/install.sh | sh</code></pre>
 <p>Prebuilt binaries and the GitHub Action start with release v0.1.0. The installer checks each download against the release's checksums. Windows binaries are on the <a href="https://github.com/visparashar/bugdecoy/releases">releases page</a>, but Windows is untested.</p>
-<p>It is one file with nothing else to install, apart from the engine for your language. <code>bugdecoy engines</code> shows which ones it finds.</p></div>
+<h3>npm and npx</h3>
+<p>With Node.js and npm, try <a href="https://www.npmjs.com/package/bugdecoy">bugdecoy</a> without installing it globally.</p>
+<pre><code>npx bugdecoy run          <i># try it once</i>
+npm install -D bugdecoy   <i># add to a project</i>
+npm install -g bugdecoy   <i># install globally</i></code></pre>
+<p>For a project install, use <code>npx bugdecoy verify</code> after improving your tests. Every install needs your language’s mutation engine. Run <code>bugdecoy engines</code> to check.</p></div>
 <div><h2>Use</h2>
 <pre><code><b>bugdecoy run</b>              <i># compare with origin/main</i>
 <b>bugdecoy verify</b>           <i># same mutants, new tests</i>
