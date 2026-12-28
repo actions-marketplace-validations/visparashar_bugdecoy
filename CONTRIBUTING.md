@@ -126,6 +126,10 @@ publishing for `visparashar/bugdecoy` and `release.yml`, then set the GitHub
 Actions repository variable `NPM_PUBLISH` to `true`. Prereleases use the
 `next` tag.
 
+If npm is missing the latest stable GitHub release, run **Release** on
+`main` with that tag and select **Publish only to npm**. This verifies
+and packages the existing archives without rebuilding or moving tags.
+
 To release by hand, including pre-releases such as `v0.2.0-rc.1`, use
 **Actions > Release > Run workflow** on `main` and type the version.
 
