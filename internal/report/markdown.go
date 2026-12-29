@@ -74,6 +74,7 @@ func Markdown(r *mutant.Report) string {
 	fmt.Fprintf(&b, "- **Compared with:** `%s` (merge base `%s`)\n", r.Base, short(r.MergeBase))
 	fmt.Fprintf(&b, "- **Changed:** %s, %s\n", plural(r.ChangedFiles, "file", "files"), plural(r.ChangedLines, "line", "lines"))
 	fmt.Fprintf(&b, "- **Score on changed lines:** %s\n", ScoreText(r))
+	b.WriteString(ReachText(r))
 	if engines := engineList(r); engines != "" {
 		fmt.Fprintf(&b, "- **Engines:** %s\n", engines)
 	}
@@ -186,6 +187,8 @@ func VerifyMarkdown(v *mutant.Verification) string {
 		fmt.Fprintf(&b, "- **Not re-checked:** %d\n", n)
 	}
 	fmt.Fprintf(&b, "- **Score on changed lines now:** %s\n", ScoreText(v.Current))
+	b.WriteString(GuardText(v))
+	b.WriteString(ReachText(v.Current))
 	if len(v.StillEscaped) > 0 {
 		b.WriteString("\n## Still escaping\n")
 		for i, m := range v.StillEscaped {
@@ -231,6 +234,9 @@ func writeList(b *strings.Builder, ms []mutant.Mutant) {
 
 func verifyProblem(v *mutant.Verification) string {
 	var parts []string
+	if len(v.Issues) > 0 {
+		parts = append(parts, "agent guard flagged changes")
+	}
 	if n := len(v.StillEscaped); n > 0 {
 		parts = append(parts, plural(n, "mutant still escapes", "mutants still escape"))
 	}

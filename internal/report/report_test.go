@@ -166,3 +166,31 @@ func TestHeadlineNamesWhatItLeavesOut(t *testing.T) {
 		}
 	}
 }
+
+func TestInspectionOutput(t *testing.T) {
+	r := &mutant.Report{Reach: &mutant.Reach{}}
+	if !strings.Contains(report.ReachText(r), "No changed") {
+		t.Fatal("empty scope")
+	}
+	r.Reach.Lines = 5
+	r.Reach.Mutated = 2
+	if !strings.Contains(report.ReachText(r), "40.0%). 3 without") {
+		t.Fatal(report.ReachText(r))
+	}
+	if !strings.Contains(report.GapText(report.Explain(r)), "No unaccepted") {
+		t.Fatal("empty gaps")
+	}
+	m := mutant.Mutant{Kind: mutant.KindBoundary, Original: "if x < 7 {", Status: mutant.Survived}
+	r.Mutants = []mutant.Mutant{m}
+	body := report.GapText(report.Explain(r))
+	if !strings.Contains(body, "### 1.") || !strings.Contains(body, "6, 7 and 8") {
+		t.Fatal(body)
+	}
+	m.Original = "if (x < 7) && (y > 4) {"
+	if strings.Contains(report.Hint(m), "Try x") {
+		t.Fatal("ambiguous boundary")
+	}
+	if report.GuardText(&mutant.Verification{Guarded: true}) != "Agent Guard passed.\n" {
+		t.Fatal("guard verdict")
+	}
+}

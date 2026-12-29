@@ -22,7 +22,7 @@ Each item below is a small, deliberate bug placed in code that this change touch
 - **Change:** changed conditional boundary
 - **In:** `Calc.total`
 - **Why the tests missed it:** 1 test ran this line and still passed with the change in place: `CalcTest.positive()`.
-- **Test to add:** Add a test at the exact boundary of this comparison: for `x >= 10`, call it with 9, 10 and 11 and assert the result of each.
+- **Test to add:** Try q at 9, 10 and 11. At equality the original comparison is true. Assert the observable result for each input.
 - **Key:** `a1`
 
 ### 2. `src/main/java/Calc.java:8` (not covered by any test)

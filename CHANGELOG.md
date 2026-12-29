@@ -8,6 +8,16 @@ A version heading such as `## v0.2.0` releases that version when it reaches
 `main`, with the text under it as the release notes. Fixes go out as patch
 versions before that; the releases page shows the commits in each one.
 
+## v0.3.0
+
+- Start with `bugdecoy run --guard` to flag edits to existing tests,
+  production code and accepted exceptions during verification. Agent Guard
+  also flags common skip, focus and mock patterns for review.
+- Use `bugdecoy explain` to see why mutants escaped and which tests to add.
+  Simple integer comparisons now include concrete boundary values.
+- Use `bugdecoy blindspots` to find changed lines without reported mutants.
+  Reports count each line once, including non-executable lines in scope.
+
 ## v0.2.0
 
 - The GitHub Action can keep the report on the pull request as one comment, which

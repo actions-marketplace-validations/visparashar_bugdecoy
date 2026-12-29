@@ -62,6 +62,8 @@ func (a *App) Run(ctx context.Context, args []string) int {
 		code, err = a.verify(ctx, rest)
 	case "import":
 		code, err = a.importReport(ctx, rest)
+	case "explain", "blindspots":
+		err = a.inspect(cmd, rest)
 	case "changed":
 		err = a.changed(ctx, rest)
 	case "engines", "doctor":
@@ -95,6 +97,8 @@ Usage:
   %[1]s run      [flags]   check the change against a base branch and save a baseline
   %[1]s verify   [flags]   re-run the same check and confirm escaped mutants are now caught
   %[1]s import   [flags]   build the report from an existing tool report
+  %[1]s explain  [flags]   explain escaped mutants from the last run
+  %[1]s blindspots [flags] list changed lines without reported mutants
   %[1]s changed  [flags]   show the changed lines and which engine owns each file
   %[1]s engines            list the supported engines and whether their tools are installed
   %[1]s mcp                serve run and verify as tools over the Model Context Protocol (stdio)
@@ -176,6 +180,7 @@ func (a *App) options(c common) (loop.Options, error) {
 func (a *App) run(ctx context.Context, args []string) (int, error) {
 	var c common
 	fs := a.flags("run", &c)
+	guard := fs.Bool("guard", false, "save a test integrity snapshot")
 	failOnEscaped := fs.Bool("fail-on-escaped", false, "exit with code 2 when any mutant escaped (for CI gates)")
 	if err := fs.Parse(args); err != nil {
 		return ExitError, err
@@ -187,6 +192,7 @@ func (a *App) run(ctx context.Context, args []string) (int, error) {
 	if opts.Base, err = ResolveBase(ctx, a.Git, c.root, c.base, a.Getenv); err != nil {
 		return ExitError, err
 	}
+	opts.Guard = *guard
 	r, err := loop.Run(ctx, opts)
 	if err != nil {
 		return ExitError, err
@@ -210,6 +216,7 @@ func (a *App) run(ctx context.Context, args []string) (int, error) {
 func (a *App) verify(ctx context.Context, args []string) (int, error) {
 	var c common
 	fs := a.flags("verify", &c)
+	guard := fs.Bool("guard", false, "require a baseline created with run --guard")
 	fs.Lookup("base").Usage = "git ref to compare with (default: the merge base of the baseline run)"
 	if err := fs.Parse(args); err != nil {
 		return ExitError, err
@@ -218,6 +225,7 @@ func (a *App) verify(ctx context.Context, args []string) (int, error) {
 	if err != nil {
 		return ExitError, err
 	}
+	opts.Guard = *guard
 	v, err := loop.Verify(ctx, opts)
 	if err != nil {
 		return ExitError, err
@@ -234,6 +242,7 @@ func (a *App) verify(ctx context.Context, args []string) (int, error) {
 			fmt.Fprintf(a.Stdout, ", not re-checked: %d", n)
 		}
 		fmt.Fprintln(a.Stdout)
+		fmt.Fprint(a.Stdout, report.GuardText(v))
 		a.engineProblems(v.Current)
 		a.list(v.StillEscaped, "")
 		a.list(v.NewEscaped, "")
@@ -408,6 +417,7 @@ func (a *App) print(format string, v any, markdown string, text func()) {
 func (a *App) summary(r *mutant.Report) {
 	fmt.Fprintln(a.Stdout, report.Headline(r))
 	fmt.Fprintf(a.Stdout, "Score on changed lines: %s\n", report.ScoreText(r))
+	fmt.Fprint(a.Stdout, report.ReachText(r))
 	a.engineProblems(r)
 	a.list(r.Escaped(), "")
 	a.warnings(r)
@@ -456,4 +466,45 @@ func ResolveBase(ctx context.Context, git diffscope.Git, root, flagValue string,
 	}
 	return "", fmt.Errorf("could not find a base branch (tried %s); pass --base <ref>, or --base HEAD to check uncommitted changes only",
 		strings.Join(candidates, ", "))
+}
+
+func (a *App) inspect(cmd string, args []string) error {
+	fs := flag.NewFlagSet(cmd, flag.ContinueOnError)
+	fs.SetOutput(a.Stderr)
+	root := fs.String("C", ".", "project root")
+	format := fs.String("format", "text", "text, markdown or json")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if fs.NArg() != 0 {
+		return fmt.Errorf("unexpected argument %q", fs.Arg(0))
+	}
+	if *format != "text" && *format != "markdown" && *format != "json" {
+		return fmt.Errorf("unknown format %q", *format)
+	}
+	r, err := loop.LoadReport(filepath.Join(relState(*root), loop.ReportJSON))
+	if err != nil {
+		return fmt.Errorf("read saved report (use run first): %w", err)
+	}
+	var data any
+	var body string
+	if cmd == "blindspots" {
+		if r.Reach == nil {
+			return fmt.Errorf("missing line data: repeat bugdecoy run")
+		}
+		data = r.Reach
+		body = report.ReachText(r)
+		if len(r.Reach.Missing) > 0 {
+			body += "- " + strings.Join(r.Reach.Missing, "\n- ") + "\n"
+		}
+	} else {
+		gaps := report.Explain(r)
+		data = gaps
+		body = report.GapText(gaps)
+	}
+	if r.Failed() {
+		body = "Incomplete engine results.\n" + body
+	}
+	a.print(*format, map[string]any{"incomplete": r.Failed(), cmd: data}, "# "+cmd+"\n\n"+body, func() { fmt.Fprint(a.Stdout, body) })
+	return nil
 }

@@ -18,6 +18,50 @@ bugdecoy run --engine-arg pit=-Dthreads=4   # pass an option to one engine's too
 `origin/main`, `origin/master`, `main` or `master`. Use `--base HEAD` to check
 only uncommitted changes.
 
+## Inspect the last run
+
+`bugdecoy explain` shows each unaccepted escape, the mutation, why it went
+undetected and a suggested test. For simple integer comparisons it suggests
+values on either side of the threshold and at equality. Check expected
+behaviour against the specification.
+
+`bugdecoy blindspots` lists changed line ranges with no reported mutant.
+Each changed line in a file owned by a selected engine counts once, even
+when several mutants start there. This includes comments and blank lines.
+A reported mutant counts even if skipped. Engine failures can leave gaps.
+Use this alongside the mutation score. Neither measure proves correctness.
+
+Both commands read the saved run report without running tests. They accept
+`-C` and `--format text|markdown|json`. They do not reflect subsequent
+edits or verification runs. JSON flags incomplete results with `incomplete`.
+
+## Agent Guard
+
+```sh
+bugdecoy run --guard
+bugdecoy explain
+bugdecoy blindspots
+# Add tests.
+bugdecoy verify --guard
+```
+
+A guarded baseline stores file and test-line hashes locally. Verification
+automatically enforces the guard for that baseline. Passing `--guard` to
+verify also rejects a missing snapshot. Guard findings fail verification
+with exit 2, with incomplete engine results taking precedence (exit 3).
+
+The guard checks tracked and non-ignored untracked source files in the
+supported languages and protects `.bugdecoy-accepted`. It allows new tests
+and requires existing nonblank test lines to remain in order. It flags
+increases in lines matching common skip, focus and mock patterns. Review
+legitimate refactors or new mocks before starting a fresh guarded run.
+
+This is a heuristic for test additions. File naming determines which files
+are tests. Inline Rust tests in production files count as production edits.
+Comments can trigger matches and inserted code can change behaviour without
+editing existing assertions. The guard cannot prove assertion strength or
+protect against someone replacing the local baseline.
+
 ## Exit codes
 
 | Code | Meaning |
