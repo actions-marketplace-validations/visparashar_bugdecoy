@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/visparashar/bugdecoy/internal/engine"
+	"github.com/visparashar/bugdecoy/internal/meta"
 	"github.com/visparashar/bugdecoy/internal/mutant"
 )
 
@@ -32,11 +33,11 @@ func snapshot(ctx context.Context, o *Options) (map[string]mutant.GuardFile, err
 	defer root.Close()
 	out := map[string]mutant.GuardFile{}
 	for _, p := range strings.Split(paths, "\x00") {
-		if p == "" || strings.HasPrefix(p, relSlash(o.Root, o.StateDir)+"/") {
+		if strings.HasPrefix(p, relSlash(o.Root, o.StateDir)+"/") {
 			continue
 		}
 		test := engine.IsTest(p)
-		if !test && p != ".bugdecoy-accepted" && !engine.HasExt(p, ".go", ".py", ".rs", ".java", ".kt", ".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts") {
+		if p != meta.AcceptedFile && !engine.HasExt(p, ".go", ".py", ".rs", ".java", ".kt", ".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts") {
 			continue
 		}
 		name := filepath.FromSlash(p)

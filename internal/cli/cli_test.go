@@ -403,7 +403,7 @@ func TestInspectAndGuard(t *testing.T) {
 	check(0, "Reported mutants", "run", "--base", "main", "--guard")
 	check(0, "quantity at 9, 10 and 11", "explain")
 	check(0, `"why"`, "explain", "--format", "json")
-	check(0, "pricing.go:1-4", "blindspots")
+	check(0, "non-executable lines.\n- pricing.go:1-4", "blindspots")
 	check(0, `"mutatedLines"`, "blindspots", "--format", "json")
 	h.withGremlins("KILLED")
 	write("func TestOld() {}\nfunc TestNew() {}")
@@ -423,4 +423,14 @@ func TestInspectAndGuard(t *testing.T) {
 	check(2, "Protected file changed: .bugdecoy-accepted", "verify")
 	enginetest.WriteFile(t, filepath.Join(h.root, "pricing.go"), []byte(pricing+"\n"))
 	check(2, "Protected file changed: pricing.go", "verify")
+}
+
+func TestInspectEmptyScope(t *testing.T) {
+	h := newHarness(t)
+	if h.run("run", "--base", "main", "--engines", "python") != 0 {
+		t.Fatal(h.stderr.String())
+	}
+	if h.run("blindspots", "--format", "markdown") != 0 || h.stdout.String() != "# blindspots\n\nNo changed lines in engine scope.\n" {
+		t.Fatal(h.stdout.String())
+	}
 }

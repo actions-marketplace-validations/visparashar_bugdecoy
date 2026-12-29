@@ -399,3 +399,43 @@ func TestEngineNotesReachTheReportAndTheUser(t *testing.T) {
 		t.Errorf("report lacks the note:\n%s", md)
 	}
 }
+
+func TestGuardedBaseline(t *testing.T) {
+	root := repo(t)
+	opts := options(root, &fakeEngine{results: func(engine.Request) ([]mutant.Mutant, error) {
+		return []mutant.Mutant{survivedAt(6, "first"), survivedAt(6, "second")}, nil
+	}})
+	opts.Guard = true
+	write := func(p, s string) { enginetest.WriteFile(t, filepath.Join(root, p), []byte(s)) }
+	write("calc_test.go", "package calc\n\nfunc Old() {}\n")
+	write(".bugdecoy-accepted", "# old\n")
+	r, err := loop.Run(t.Context(), opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.Reach.Lines != 10 || r.Reach.Mutated != 1 || strings.Join(r.Reach.Missing, ",") != "calc.go:4-5,calc.go:7-10,calc_test.go:1-3" {
+		t.Fatalf("%+v", r.Reach)
+	}
+	verify := func(want string) {
+		t.Helper()
+		v, err := loop.Verify(t.Context(), opts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !v.Guarded || strings.Join(v.Issues, ",") != want {
+			t.Fatalf("issues %v, want %q", v.Issues, want)
+		}
+	}
+	write("notes.txt", "other")
+	write("calc_test.go", "package calc\nfunc Old() {}\nfunc New() {}")
+	verify("")
+	write("calc_test.go", "package calc\nfunc New() {}")
+	verify("Existing test code or assertion changed or removed: calc_test.go")
+	write("calc_test.go", "package calc\nfunc Old() {}\nfunc New(){ t.Skip() }")
+	verify("New skip or focused test marker: calc_test.go")
+	write("calc_test.go", "package calc\nfunc Old() {}\nfunc New(){ mock() }")
+	verify("Review added mocking: calc_test.go")
+	write("calc_test.go", "package calc\nfunc Old() {}")
+	write(".bugdecoy-accepted", "# new\n")
+	verify("Protected file changed: .bugdecoy-accepted")
+}

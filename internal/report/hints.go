@@ -107,6 +107,7 @@ func Explain(r *mutant.Report) []Gap {
 	}
 	return out
 }
+
 // GapText formats the suggested tests for the CLI.
 func GapText(gaps []Gap) string {
 	if len(gaps) == 0 {
@@ -118,6 +119,7 @@ func GapText(gaps []Gap) string {
 	}
 	return b.String()
 }
+
 // ReachText summarizes changed lines with reported mutants.
 func ReachText(r *mutant.Report) string {
 	x := r.Reach
@@ -129,6 +131,7 @@ func ReachText(r *mutant.Report) string {
 	}
 	return fmt.Sprintf("Reported mutants on %d/%d changed lines in engine scope (%.1f%%). %d without mutants. Includes non-executable lines.\n", x.Mutated, x.Lines, 100*float64(x.Mutated)/float64(x.Lines), x.Lines-x.Mutated)
 }
+
 // GuardText renders findings from guarded verification.
 func GuardText(v *mutant.Verification) string {
 	if !v.Guarded {
