@@ -97,6 +97,19 @@ dt{font-weight:800;font-size:24px;line-height:1.2}dd{margin:0}
 footer{display:flex;flex-wrap:wrap;gap:4px 24px;border-top:1px solid #4a4230;margin-top:36px;padding-top:16px}
 footer a{padding-block:9px}
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:block;border-top:1px solid var(--line);padding-block:10px}.stack th,.stack td{display:block;border:0;padding:2px 0}.stack th{font-size:18px}.stack td::before{content:attr(data-l) ": ";color:var(--mute)}.bar{font-size:15px;gap:0 18px}.bar b{flex-basis:100%}}
+.demo-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 24px;margin-bottom:18px}
+.demo-head a{font-weight:700}
+.bar .release-link{background:var(--coal);color:var(--sun);border-radius:5px;padding:5px 11px;font-size:14px}
+.release{padding-block:clamp(32px,4vw,60px)}
+.release .demo-head h2{margin:0}
+.features{display:grid;gap:24px;margin:28px 0 20px}
+.features article{display:flex;flex-direction:column;border-top:2px solid var(--sun);padding-top:16px}
+.features h3{font-size:22px}
+.features pre{margin:auto 0 0;background:#302b22;white-space:pre-wrap;overflow-wrap:anywhere}
+.features pre code{overflow-wrap:anywhere}
+.features pre b{display:block;margin-bottom:8px}
+.release aside{color:#d5cbb7;font-size:15px}
+@media(min-width:960px){.features{grid-template-columns:repeat(3,1fr);row-gap:0}.features article{display:grid;grid-row:span 3;grid-template-rows:subgrid}.features pre{margin:0}}
 </style>
 </head>
 <body>
@@ -117,7 +130,7 @@ footer a{padding-block:9px}
 
 <header>
 <div class="band" style="padding-block:0;position:relative"><div class="in">
-<nav class="bar" aria-label="Page"><b>bugdecoy</b><a href="#start">Install</a><a href="#agents">Agents</a><a href="#ci">CI</a><a href="#languages">Languages</a><a href="#results">Results</a><a href="#security">Security</a><a href="https://github.com/visparashar/bugdecoy">GitHub</a></nav>
+<nav class="bar" aria-label="Page"><b>bugdecoy</b><a class="release-link" href="#v030">New in v0.3.0 ↓</a><a href="#start">Install</a><a href="#agents">Agents</a><a href="#ci">CI</a><a href="#languages">Languages</a><a href="#results">Results</a><a href="#security">Security</a><a href="https://github.com/visparashar/bugdecoy">GitHub</a></nav>
 <div class="hero">
 <div>
 <h1>Would your tests catch a bug?</h1>
@@ -158,6 +171,31 @@ assertEquals(49.5, calc.total(11, 5.0));</code></pre>
 </header>
 
 <main>
+<section class="band coal release" id="v030" aria-labelledby="release-heading"><div class="in">
+<div class="demo-head"><h2 id="release-heading">What’s new in v0.3.0</h2><a href="https://github.com/visparashar/bugdecoy/releases/tag/v0.3.0">Release notes ↗</a></div>
+<div class="features">
+<article>
+<h3>Agent Guard</h3>
+<p>Start with <code>bugdecoy run --guard</code> before handing off to an agent. Verification flags changes to production code, existing test lines and accepted exceptions, plus common skip and mock patterns.</p>
+<pre><code><b>bugdecoy verify --guard</b>Agent Guard flagged changes
+- Protected file changed: pricing.go</code></pre>
+</article>
+<article>
+<h3>Test Gap Explainer</h3>
+<p>See why a bug escaped and what to test next. If the discount starts at 10 items, changing <code>&gt;=</code> to <code>&gt;</code> only changes the result at exactly 10.</p>
+<pre><code><b>bugdecoy explain</b>Try quantity at 9, 10 and 11.
+At equality the original comparison is true.</code></pre>
+</article>
+<article>
+<h3>Mutation Blind Spots</h3>
+<p>Even a perfect score can leave gaps. Find changed lines where the engine reported no mutants. The count includes comments and blank lines in scope.</p>
+<pre><code><b>bugdecoy blindspots</b>Reported mutants on 3/10 changed lines in engine scope (30.0%).
+- pricing.go:1-4
+- pricing.go:8-10</code></pre>
+</article>
+</div>
+<aside>These examples show excerpts. <code>explain</code> and <code>blindspots</code> read the last run without rerunning tests. <a href="https://github.com/visparashar/bugdecoy/blob/main/docs/usage.md#agent-guard">See how Agent Guard works and what it can miss</a>.</aside>
+</div></section>
 <section class="band" id="how"><div class="in">
 <h2>Run it, hand over the list, check again</h2>
 <p>This is mutation testing: each planted bug is a <em>mutant</em>, and a mutant that every test passes on has <em>escaped</em>. On a whole project that takes hours. bugdecoy keeps to the lines your branch changed.</p>
@@ -199,6 +237,8 @@ npm install -g bugdecoy   <i># install globally</i></code></pre>
 <p>For a project install, use <code>npx bugdecoy verify</code> after improving your tests. Every install needs your language’s mutation engine. Run <code>bugdecoy engines</code> to check.</p></div>
 <div><h2>Use</h2>
 <pre><code><b>bugdecoy run</b>              <i># compare with origin/main</i>
+<b>bugdecoy explain</b>          <i># suggested test cases</i>
+<b>bugdecoy blindspots</b>       <i># lines without mutants</i>
 <b>bugdecoy verify</b>           <i># same mutants, new tests</i>
 <b>bugdecoy changed</b>          <i># which lines, which engine</i>
 
