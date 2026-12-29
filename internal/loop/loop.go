@@ -33,6 +33,7 @@ const (
 
 // Options configures a run.
 type Options struct {
+	Guard    bool
 	Root     string          // project root
 	Base     string          // git ref to compare with
 	Engines  []engine.Engine // adapters to consider
@@ -89,9 +90,17 @@ func Run(ctx context.Context, opts Options) (*mutant.Report, error) {
 	if err := writeJSON(filepath.Join(opts.StateDir, ReportJSON), r); err != nil {
 		return nil, err
 	}
+	if opts.Guard {
+		files, err := snapshot(ctx, &opts)
+		if err != nil {
+			return nil, err
+		}
+		r.Guard = &files
+	}
 	if err := writeJSON(filepath.Join(opts.StateDir, BaselineJSON), r); err != nil {
 		return nil, err
 	}
+	r.Guard = nil
 	if err := os.WriteFile(filepath.Join(opts.StateDir, ReportMD), []byte(report.Markdown(r)), 0o644); err != nil {
 		return nil, err
 	}
@@ -114,6 +123,9 @@ func Verify(ctx context.Context, opts Options) (*mutant.Verification, error) {
 	if err != nil {
 		return nil, err
 	}
+	if opts.Guard && baseline.Guard == nil {
+		return nil, errors.New("missing guard snapshot: start with run --guard")
+	}
 	if opts.Base == "" {
 		opts.Base = baseline.MergeBase
 	}
@@ -129,6 +141,15 @@ func Verify(ctx context.Context, opts Options) (*mutant.Verification, error) {
 	}
 	recordUnchecked(baseline, current, opts.Engines)
 	v := mutant.Compare(baseline, current)
+	if baseline.Guard != nil {
+		files, err := snapshot(ctx, &opts)
+		if err != nil {
+			return nil, err
+		}
+		v.Guarded = true
+		v.Issues = guardChanges(*baseline.Guard, files)
+		baseline.Guard = nil
+	}
 	if err := writeJSON(filepath.Join(opts.StateDir, VerifyJSON), v); err != nil {
 		return nil, err
 	}
@@ -252,6 +273,7 @@ func check(ctx context.Context, opts *Options) (*mutant.Report, error) {
 		r.Engines = append(r.Engines, run)
 		r.Mutants = append(r.Mutants, ms...)
 	}
+	r.Reach = measure(scope, opts.Engines, r.Mutants)
 	mutant.AssignKeys(r.Mutants)
 	mutant.Sort(r.Mutants)
 	if err := Accept(opts.Root, r.Mutants); err != nil {
@@ -357,4 +379,34 @@ func plural(n int, word string) string {
 		return "1 " + word
 	}
 	return fmt.Sprintf("%d %ss", n, word)
+}
+
+func measure(scope *diffscope.Scope, engines []engine.Engine, ms []mutant.Mutant) *mutant.Reach {
+	seen := map[string]diffscope.LineSet{}
+	for _, m := range ms {
+		if seen[m.File] == nil {
+			seen[m.File] = diffscope.LineSet{}
+		}
+		seen[m.File].Add(m.Line, m.Line)
+	}
+	r := &mutant.Reach{Missing: []string{}}
+	for _, p := range scope.Paths(func(p string) bool { return owned(p, engines) }) {
+		missing := diffscope.LineSet{}
+		for l := range scope.Files[p] {
+			r.Lines++
+			if seen[p].Has(l) {
+				r.Mutated++
+			} else {
+				missing.Add(l, l)
+			}
+		}
+		for _, span := range missing.Ranges() {
+			loc := fmt.Sprintf("%s:%d", p, span.Start)
+			if span.End != span.Start {
+				loc += fmt.Sprintf("-%d", span.End)
+			}
+			r.Missing = append(r.Missing, loc)
+		}
+	}
+	return r
 }

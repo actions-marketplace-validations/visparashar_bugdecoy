@@ -24,6 +24,11 @@ each language's established mutation engine. It is a single binary with no telem
 [Full usage](docs/usage.md) · [Real-project results](VALIDATION.md) ·
 [Security](#security) · [Contributing](CONTRIBUTING.md)
 
+Use `bugdecoy explain` for suggested test cases and `bugdecoy blindspots`
+for changed lines without reported mutants. Start with `bugdecoy run --guard`
+to [check for changes to existing tests and production code](docs/usage.md#agent-guard)
+during verification.
+
 ## Quick start
 
 ### npm and npx

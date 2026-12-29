@@ -8,6 +8,9 @@ const SchemaVersion = 1
 // Report is the result of one run. It is written as report.json, is the
 // baseline that verify compares against, and is what the MCP tools return.
 type Report struct {
+	Reach *Reach                `json:"reach,omitempty"`
+	Guard *map[string]GuardFile `json:"guardSnapshot,omitempty"`
+
 	SchemaVersion int           `json:"schemaVersion"`
 	Tool          string        `json:"tool"`
 	ToolVersion   string        `json:"toolVersion"`
@@ -82,6 +85,9 @@ func filter(ms []Mutant, keep func(Mutant) bool) []Mutant {
 
 // Verification compares a re-run with the baseline it re-checks.
 type Verification struct {
+	Guarded bool     `json:"guarded,omitempty"`
+	Issues  []string `json:"guardIssues,omitempty"`
+
 	Baseline *Report `json:"-"`
 	Current  *Report `json:"current"`
 	// NowKilled escaped in the baseline and is detected now.
@@ -103,7 +109,7 @@ type Verification struct {
 // nothing new escaped and every engine ran. A mutant that merely disappeared
 // does not pass: that is also what reverting or hiding the code looks like.
 func (v *Verification) Passed() bool {
-	return len(v.StillEscaped) == 0 && len(v.NewEscaped) == 0 && len(v.Gone) == 0 &&
+	return len(v.Issues) == 0 && len(v.StillEscaped) == 0 && len(v.NewEscaped) == 0 && len(v.Gone) == 0 &&
 		len(v.NotChecked) == 0 && !v.Current.Failed()
 }
 
@@ -147,4 +153,18 @@ func Compare(baseline, current *Report) *Verification {
 		}
 	}
 	return v
+}
+
+// GuardFile records file and test line fingerprints for guarded runs.
+type GuardFile struct {
+	Hash         string
+	Lines        []string `json:",omitempty"`
+	Skips, Mocks int
+}
+
+// Reach counts changed lines in engine scope and lists gaps.
+type Reach struct {
+	Lines   int      `json:"changedLines"`
+	Mutated int      `json:"mutatedLines"`
+	Missing []string `json:"withoutMutants"`
 }

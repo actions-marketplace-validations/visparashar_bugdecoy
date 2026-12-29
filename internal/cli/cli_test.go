@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -383,4 +384,43 @@ func TestWarningsAreShown(t *testing.T) {
 	if code := h.run("verify", "--quiet"); code != cli.ExitOK || !strings.Contains(h.stdout.String(), want) {
 		t.Errorf("verify: exit %d\n%s", code, h.stdout.String())
 	}
+}
+
+func TestInspectAndGuard(t *testing.T) {
+	h := newHarness(t)
+	test := filepath.Join(h.root, "pricing_test.go")
+	write := func(s string) { enginetest.WriteFile(t, test, []byte("package pricing\n"+s)) }
+	write("func TestOld() {}")
+	check := func(want int, contains string, args ...string) {
+		t.Helper()
+		if got := h.run(args...); got != want || !strings.Contains(h.stdout.String()+h.stderr.String(), contains) {
+			t.Fatalf("%v returned %d: %s %s", args, got, h.stdout.String(), h.stderr.String())
+		}
+	}
+	h.withGremlins("LIVED")
+	check(0, "Reported mutants", "run", "--base", "main")
+	check(1, "run --guard", "verify", "--guard")
+	check(0, "Reported mutants", "run", "--base", "main", "--guard")
+	check(0, "quantity at 9, 10 and 11", "explain")
+	check(0, `"why"`, "explain", "--format", "json")
+	check(0, "pricing.go:1-4", "blindspots")
+	check(0, `"mutatedLines"`, "blindspots", "--format", "json")
+	h.withGremlins("KILLED")
+	write("func TestOld() {}\nfunc TestNew() {}")
+	check(0, "Agent Guard passed", "verify", "--guard")
+	write("func TestOld() {}\nfunc TestNew() { t.Skip() }")
+	check(2, "New skip", "verify")
+	write("func TestOld() {}\nfunc TestNew() { mock() }")
+	check(2, "added mocking", "verify", "--format", "markdown")
+	if err := os.Remove(test); err != nil {
+		t.Fatal(err)
+	}
+	check(2, "File removed: pricing_test.go", "verify")
+	write("func TestNew() {}")
+	check(2, "assertion changed", "verify", "--format", "json")
+	write("func TestOld() {}")
+	enginetest.WriteFile(t, filepath.Join(h.root, ".bugdecoy-accepted"), []byte("# exception\n"))
+	check(2, "Protected file changed: .bugdecoy-accepted", "verify")
+	enginetest.WriteFile(t, filepath.Join(h.root, "pricing.go"), []byte(pricing+"\n"))
+	check(2, "Protected file changed: pricing.go", "verify")
 }

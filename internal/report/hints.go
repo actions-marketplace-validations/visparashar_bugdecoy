@@ -3,6 +3,8 @@ package report
 
 import (
 	"fmt"
+	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/visparashar/bugdecoy/internal/mutant"
@@ -25,6 +27,15 @@ var hints = map[mutant.Kind]string{
 // Hint returns the suggested test for a mutant.
 func Hint(m mutant.Mutant) string {
 	h, ok := hints[m.Kind]
+	if m.Kind == mutant.KindBoundary {
+		if matches := boundary.FindAllStringSubmatch(m.Original, -1); len(matches) == 1 {
+			match := matches[0]
+			if n, err := strconv.ParseInt(match[3], 10, 32); err == nil {
+				equal := strings.Contains(match[2], "=")
+				h = fmt.Sprintf("Try %s at %d, %d and %d. At equality the original comparison is %t. Assert the observable result for each input.", match[1], n-1, n, n+1, equal)
+			}
+		}
+	}
 	if !ok {
 		h = hints[mutant.KindOther]
 	}
@@ -77,4 +88,54 @@ func lowerFirst(s string) string {
 		return s
 	}
 	return strings.ToLower(s[:1]) + s[1:]
+}
+
+var boundary = regexp.MustCompile(`(?:^|\bif\s+|\bwhile\s+|\breturn\s+|[(])\s*([a-zA-Z_]\w*)\s*(>=?|<=?)\s*(-?(?:0|[1-9][0-9]*))\s*(?:$|[){;&|:])`)
+
+// Gap pairs an escaped mutant with its explanation.
+type Gap struct {
+	mutant.Mutant
+	Why string `json:"why"`
+}
+
+// Explain returns test suggestions for unaccepted escapes.
+func Explain(r *mutant.Report) []Gap {
+	out := []Gap{}
+	for _, m := range r.Escaped() {
+		m.Hint = Hint(m)
+		out = append(out, Gap{m, Why(m)})
+	}
+	return out
+}
+// GapText formats the suggested tests for the CLI.
+func GapText(gaps []Gap) string {
+	if len(gaps) == 0 {
+		return "No unaccepted escapes in this report.\n"
+	}
+	var b strings.Builder
+	for i, g := range gaps {
+		writeMutant(&b, i+1, g.Mutant)
+	}
+	return b.String()
+}
+// ReachText summarizes changed lines with reported mutants.
+func ReachText(r *mutant.Report) string {
+	x := r.Reach
+	if x == nil {
+		return ""
+	}
+	if x.Lines == 0 {
+		return "No changed lines in engine scope.\n"
+	}
+	return fmt.Sprintf("Reported mutants on %d/%d changed lines in engine scope (%.1f%%). %d without mutants. Includes non-executable lines.\n", x.Mutated, x.Lines, 100*float64(x.Mutated)/float64(x.Lines), x.Lines-x.Mutated)
+}
+// GuardText renders findings from guarded verification.
+func GuardText(v *mutant.Verification) string {
+	if !v.Guarded {
+		return ""
+	}
+	if len(v.Issues) == 0 {
+		return "Agent Guard passed.\n"
+	}
+	return "Agent Guard flagged changes\n- " + strings.Join(v.Issues, "\n- ") + "\n"
 }
