@@ -172,9 +172,9 @@ func TestInspectionOutput(t *testing.T) {
 	if !strings.Contains(report.ReachText(r), "No changed") {
 		t.Fatal("empty scope")
 	}
-	r.Reach.Lines = 4
-	r.Reach.Mutated = 1
-	if !strings.Contains(report.ReachText(r), "25.0%). 3 without") {
+	r.Reach.Lines = 5
+	r.Reach.Mutated = 2
+	if !strings.Contains(report.ReachText(r), "40.0%). 3 without") {
 		t.Fatal(report.ReachText(r))
 	}
 	if !strings.Contains(report.GapText(report.Explain(r)), "No unaccepted") {
